@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Open Bookshelf: a bookshelf that reads you back</title>
-<meta name="description" content="A local bookshelf over your own folders of ebooks. Claude can read your ratings and comments and show you a pattern you had not noticed, with your own words as evidence.">
+<meta name="description" content="A local bookshelf with LLM analysis of what you wrote about your books. It puts words to how you read, and checks every quotation against your own notes.">
 <meta property="og:title" content="Open Bookshelf">
-<meta property="og:description" content="A bookshelf that reads you back. Local, open source, for the ebooks you already have.">
+<meta property="og:description" content="A bookshelf that reads you back. LLM analysis of your own reading notes, on a local, open-source shelf.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -14,14 +14,14 @@
 <body>
 <header class="top wrap">
   <a class="brand" href="#top" id="top">Open Bookshelf</a>
-  <nav aria-label="Page"><a href="#finding">Readings</a><a href="#privacy">Privacy</a><a href="#start">Get started</a><a href="https://github.com/wrayx/open-bookshelf">GitHub</a></nav>
+  <nav aria-label="Page"><a href="#words">Readings</a><a href="#privacy">Privacy</a><a href="#start">Get started</a><a href="https://github.com/wrayx/open-bookshelf">GitHub</a></nav>
 </header>
 
 <main>
 <section class="hero">
   <div class="wrap">
     <h1>A bookshelf that reads&nbsp;you&nbsp;back</h1>
-    <p class="lead">Point it at a folder of ebooks and it becomes a shelf on your own computer. Rate books, leave a line about each, and Claude can show you a pattern in how you read, with your own words as the evidence.</p>
+    <p class="lead">Point it at a folder of ebooks and it becomes a shelf on your own computer. Leave a line about each book, and an LLM reads what you wrote: it shows you the pattern, and the contradiction, that you could feel but not name.</p>
     <p class="acts"><a class="btn main" href="#start">Get started</a><a class="btn" href="https://github.com/wrayx/open-bookshelf">View the source</a></p>
   </div>
   <div class="row" aria-hidden="true">
@@ -29,9 +29,19 @@
   </div>
 </section>
 
+<section class="wrap" id="words">
+  <h2>It puts words to how you read</h2>
+  <p class="intro">Most reading trackers count your books. This one reads what you wrote about them. These are two passages Claude wrote about my own library, unedited, and what I made of them.</p>
+  <div class="real">
+    <figure><blockquote>The books that sound most like your own life tend to get a six or a seven. Your tens went to an English butler, a Missouri professor and a planet of ice, as if you needed the distance before a book could reach you.</blockquote><figcaption><b>My reaction</b>I had assumed I love books close to my own life. My three tens say otherwise.</figcaption></figure>
+    <figure><blockquote>The books that go deepest with you are the ones that won't let you settle on a side. Being agreed with pleases you, and you say so warmly. But you give more to a book that leaves you holding two judgements at once, and you go looking for a theory because you can't put either down.</blockquote><figcaption><b>My reaction</b>I knew I was looking for an answer somewhere in these books. I hadn't noticed that I give more to the ones that refuse to provide it.</figcaption></figure>
+  </div>
+  <p class="note">These are interpretations, not statistics. The three tens match the records; the rest is a reading of one person's shelf, and open to argument.</p>
+</section>
+
 <section class="wrap" id="finding">
-  <h2>From one-line comments to something you had not noticed</h2>
-  <p class="intro">Most reading apps count your books. This one asks what a book has to do before you give in to it, and has to name the books that prove it.</p>
+  <h2>How a reading is made and checked</h2>
+  <p class="intro">The model works from text: comments, notes and copied passages, with ratings and dates beside them. It has to commit to a claim and name the books behind it. This example uses the demo library.</p>
   <div class="flow">
     <div class="step">
       <h3>What you wrote</h3>
@@ -54,7 +64,7 @@
 
 <section class="wrap shot">
   <picture><source srcset="img/explore-dark.jpg" media="(prefers-color-scheme: dark)"><img src="img/explore.jpg" width="2000" height="1344" loading="lazy" alt="The Explore page: three patterns, each with a quotation and the covers of the books it rests on, then two books compared."></picture>
-  <p class="caption">Explore looks across the whole library. This is the demo that comes with the program: the reader is invented, and the text on this page was typed as a sample, not written by the model.</p>
+  <p class="caption">Explore looks across the whole library. This is the demo that comes with the program: the reader is invented, and the text in this screenshot was typed as a sample, not written by the model.</p>
 </section>
 
 <section class="wrap">

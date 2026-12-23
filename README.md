@@ -1,10 +1,26 @@
 # Open Bookshelf
 
 A bookshelf for the ebooks you already have. Point it at a folder; it groups the files into books, keeps your reading records, and
-serves a shelf on your own computer. If you want, Claude reads those records and tells you what you have not noticed about how you read.
+serves a shelf on your own computer.
+
+**It puts words to how you read.** Most trackers count your books. With the optional LLM analysis, Claude reads what you wrote about them and shows you the pattern, and the contradiction, that you could feel but not name.
 
 ![The shelf](docs/images/shelf.jpg)
 
+## Two real readings
+Written by Claude about the author's own library, unedited:
+
+> The books that sound most like your own life tend to get a six or a seven. Your tens went to an English butler, a Missouri professor and a planet of ice, as if you needed the distance before a book could reach you.
+
+*I had assumed I love books close to my own life. My three tens say otherwise.*
+
+> The books that go deepest with you are the ones that won't let you settle on a side. Being agreed with pleases you, and you say so warmly. But you give more to a book that leaves you holding two judgements at once, and you go looking for a theory because you can't put either down.
+
+*I knew I was looking for an answer somewhere in these books. I hadn't noticed that I give more to the ones that refuse to provide it.*
+
+These are interpretations, not statistics. Quotations and books are checked by the program; whether a reading is right is for you to say.
+
+## What it does
 - **Your folders, as they are.** EPUB, MOBI and AZW3 files, a calibre library included. Several files of one book become one entry. Files are only read unless you say otherwise.
 - **Chinese, Japanese and English together.** Simplified and traditional titles match, and an author found as 卡夫卡 or Franz Kafka is one person.
 - **Records that stay honest.** Status, rating, comment and finish date. A date can be a year or a month, and an unknown one stays empty.
@@ -98,7 +114,7 @@ Asks for an API key from the [Claude Console](https://platform.claude.com/) and 
 Python standard library only, and plain HTML, CSS and JavaScript with no build step. `python3 tests/test_all.py` runs the tests on temporary data; it never opens your library or calls an API.
 [docs/design.md](docs/design.md) describes the design system and [docs/companion.md](docs/companion.md) the optional close-reading companion.
 
-`site/` is the showcase page: static files with relative links, so the folder can be copied to any path of a web server. It shows only the demo library.
+`site/` is the showcase page: static files with relative links, so the folder can be copied to any path of a web server. Apart from two passages the author chose to publish, it shows only the demo library.
 
 ## License
 [MIT](LICENSE). The demo contains no text from the books it names. `booklib/t2s.json` maps traditional to simplified characters and agrees with the `Hant-Hans` transform of [ICU](https://icu.unicode.org/).

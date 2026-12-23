@@ -37,6 +37,11 @@ section{padding-block:56px}
 .row img:nth-child(4n+3){width:160px}
 
 .intro{max-width:38em;margin-top:14px;color:var(--muted)}
+.real{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;margin-top:40px}
+.real figure{display:flex;flex-direction:column;margin:0}
+.real blockquote{margin:0 0 24px;font:400 23px/1.5 var(--serif);text-wrap:pretty}
+.real figcaption{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-size:16px;line-height:1.55}
+.real figcaption b{display:block;margin-bottom:4px;font-size:14px;font-weight:400;color:var(--muted)}
 .flow{display:grid;grid-template-columns:1.25fr 1fr 1.15fr;margin-top:40px;border-block:1px solid var(--line)}
 .step{padding:24px 28px 32px}
 .step:first-child{padding-left:0}
@@ -92,6 +97,7 @@ footer p+p{margin-top:4px}
  .flow{grid-template-columns:1fr}
  .step,.step:first-child,.step:last-child{padding:22px 0 26px}
  .step+.step{border-left:0;border-top:1px solid var(--line)}
+ .real{grid-template-columns:minmax(0,1fr);gap:40px}
  .two,.two.even{grid-template-columns:minmax(0,1fr);gap:32px}
  .cloths{grid-template-columns:repeat(4,1fr)}
 }
@@ -110,6 +116,7 @@ footer p+p{margin-top:4px}
  .cloths li{padding:12% 4% 4% 19%;font-size:12px}
  .hero{padding-block:36px 24px}
  .lead{font-size:18px}
+ .real blockquote{font-size:20px}
  .top nav{gap:0 18px}
  .row{margin-top:44px;gap:10px}
  .row img{width:112px}.row img:nth-child(3n+2){width:104px}.row img:nth-child(4n+3){width:120px}
