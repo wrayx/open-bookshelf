@@ -98,5 +98,7 @@ Asks for an API key from the [Claude Console](https://platform.claude.com/) and 
 Python standard library only, and plain HTML, CSS and JavaScript with no build step. `python3 tests/test_all.py` runs the tests on temporary data; it never opens your library or calls an API.
 [docs/design.md](docs/design.md) describes the design system and [docs/companion.md](docs/companion.md) the optional close-reading companion.
 
+`site/` is the showcase page: static files with relative links, so the folder can be copied to any path of a web server. It shows only the demo library.
+
 ## License
 [MIT](LICENSE). The demo contains no text from the books it names. `booklib/t2s.json` maps traditional to simplified characters and agrees with the `Hant-Hans` transform of [ICU](https://icu.unicode.org/).
