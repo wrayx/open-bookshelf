@@ -6,7 +6,7 @@ The shelf should feel like a quiet room with good light: the covers carry the co
 ## Principles
 1. **Covers first.** The interface is neutral; one accent (`--accent`) marks what is selected or can be done.
 2. **Colour means category.** Eight hues, used only for categories: spine mark, genre tag, tile and cloth cover. Status has its own dots, so colour is never the only sign.
-3. **Serif for what is read, sans for what is used.** Titles of pages and dialogs and Claude's prose are in the serif; labels, lists and buttons in the sans.
+3. **Serif for what is read, sans for what is used.** Page titles, dialog titles and model readings use serif. Labels, lists and buttons use sans serif.
 4. **Say what is known.** Unknown dates stay empty, sources of a date are named, errors say what did not happen.
 5. **Nothing irreversible in one click** when a reading record is involved. Otherwise act at once and offer Undo.
 
@@ -31,7 +31,7 @@ The shelf should feel like a quiet room with good light: the covers carry the co
 | `ShelfTile` `GenreChips` `FilterToken` | Category tile, genres inside it, a filter that can be taken off |
 | `StatusLabel` `GenreTag` `Rating` `Progress` | Small facts about a book |
 | `BookDetail` `ConfirmDialog` `ContextMenu` `Toast` | Edit; ask; right-click; say what happened, with Undo |
-| `CategoryReading` `Pattern` `Question` `Discussion` `Composer` | Claude's pages: a claim, its evidence, a line you wrote, the books |
+| `CategoryReading` `Pattern` `Question` `Discussion` `Composer` | Model readings with claims, evidence, excerpts and books |
 
 Each is a function that returns an element: `Booklib.BookCard({book, onopen})`. There is no framework, and the content security policy allows no inline style or script; widths are set through `element.style`.
 

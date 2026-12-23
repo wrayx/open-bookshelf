@@ -4,8 +4,8 @@
     ./bl demo                     make it and open the shelf on it
     python3 demo/make.py FOLDER   only make it
 
-The EPUBs hold filler, not the books. The covers are drawn here. The reader, their dates, ratings and comments do not exist, and the pages
-"written by Claude" are sample text typed for this file, so the demo needs no API key and never calls one."""
+The EPUBs hold filler, not the books. The covers are drawn here. The reader, their dates, ratings and comments do not exist, and the reading
+pages are samples typed for this file. The demo needs no API key and never calls a model."""
 import html, json, os, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
@@ -14,10 +14,10 @@ MARK = OUT / ".booklib-demo"
 if OUT.exists() and any(OUT.iterdir()) and not MARK.exists(): sys.exit("%s is not a demo library; choose an empty folder" % OUT)
 if OUT.exists(): shutil.rmtree(str(OUT))
 BOOKS = OUT / "Books"; BOOKS.mkdir(parents=True); MARK.write_text("Made by demo/make.py. It is deleted and made again each time.\n")
-(OUT / "config.json").write_text(json.dumps({"reader": "Alex", "sources": [{"name": "books", "path": str(BOOKS), "manage": True}], "claude": False}, indent=2), "utf-8")
+(OUT / "config.json").write_text(json.dumps({"reader": "Alex", "sources": [{"name": "books", "path": str(BOOKS), "manage": True}], "llm": False}, indent=2), "utf-8")
 os.environ["BOOKLIB_HOME"] = str(OUT); os.environ.pop("BOOKLIB_DATA", None)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from booklib import backup, claude, db, scan  # noqa: E402
+from booklib import backup, llm, db, scan  # noqa: E402
 
 # key, title, author, language, genres, status, rating, finished, comment or progress, cover (pattern, background, ink, accent) or None for the shelf's own cloth cover
 L = [
@@ -117,7 +117,7 @@ def epub(path, title, author, lang, jpeg):
 
 
 for key, title, author, lang, *_, look in L: epub(BOOKS / (key + ".epub"), title, author, lang, look and cover(title, author, lang, look))
-c = db.connect(); scan.scan(c, log=lambda *a: None); claude.tables(c)
+c = db.connect(); scan.scan(c, log=lambda *a: None); llm.tables(c)
 ID = {Path(f["path"]).stem: f["book_id"] for f in c.execute("SELECT path,book_id FROM files")}
 if len(set(ID.values())) != len(L): sys.exit("the demo books were not all kept apart")
 for key, title, author, lang, genre, status, rating, finished, note, _ in L:
@@ -149,14 +149,14 @@ PAGES = {
   "questions": ["You believed Wickham along with Elizabeth. Did it bother you to be fooled, or was that the pleasure?", "羅生門 changes its mind twice in eight pages. Has a long book ever done that to you?", "You left Walden over the laundry. What would he have had to admit for you to stay?"], "changed": SAMPLE}}
 for k, body in PAGES.items(): c.execute("INSERT INTO readings VALUES(?,?,?,?)", (k, json.dumps(body, ensure_ascii=False), "demo", db.now()))
 talk = [{"who": "you", "text": "Why did I like こころ more than Wuthering Heights? Both are miserable.", "at": db.now()},
-        {"who": "claude", "text": "Because in こころ the misery is addressed to someone. You wrote that the letter arrives too late to be answered, so there was an answer you wanted to give. In Wuthering Heights you noted that nobody says a plain sentence, and there was no opening left for you.\n\nIs there a book where you did get to answer?", "books": ids("kokoro", "wuther"), "at": db.now()}]
+        {"who": "assistant", "text": "Because in こころ the misery is addressed to someone. You wrote that the letter arrives too late to be answered, so there was an answer you wanted to give. In Wuthering Heights you noted that nobody says a plain sentence, and there was no opening left for you.\n\nIs there a book where you did get to answer?", "books": ids("kokoro", "wuther"), "at": db.now()}]
 c.execute("INSERT INTO talks(cat,at,updated,turns) VALUES(NULL,?,?,?)", (db.now(), db.now(), json.dumps(talk, ensure_ascii=False)))
 c.commit()
 
 # every quotation above has to pass the check a real page gets
-said = claude.evidence(c)[1]
+said = llm.evidence(c)[1]
 for k, body in PAGES.items():
-    r = claude.check(json.loads(json.dumps(body)), said, {ID["ginga"]})
+    r = llm.check(json.loads(json.dumps(body)), said, {ID["ginga"]})
     if any(t["quote"] is None for t in r.get("threads", []) + r.get("patterns", [])): sys.exit("a quotation in the demo page %s is not in the records" % k)
 backup.export(c); c.close()
 print("demo library: %d books in %s" % (len(L), OUT))

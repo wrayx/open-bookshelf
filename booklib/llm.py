@@ -1,19 +1,14 @@
-"""Claude's reading of the library: a living summary for each category, the Explore page, and discussions.
-
-Raw HTTP on purpose: this project runs on the standard library of macOS Python 3.9. The API key is in the macOS keychain
-(`bl claude-setup`) and is never written to a file, logged or sent to the page.
-
-What leaves this computer: titles, authors, status, ratings, finish dates, comments, notes and discussions, sent to the Claude API.
-Never file paths, book files, email or Kindle addresses."""
+"""Optional model readings, checked against the library before they reach the shelf."""
 import hashlib, json, re, subprocess, threading, time, unicodedata, urllib.error, urllib.request
+from dataclasses import dataclass
 from datetime import datetime, timedelta
-from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import config, db, records
 
-SERVICE, ACCOUNT = "booklib-anthropic", "claude-api"
-URL, MODEL = "https://api.anthropic.com/v1/messages", "claude-opus-5-6"
+ANTHROPIC_URL, LEGACY_MODEL = "https://api.anthropic.com/v1/messages", "claude-opus-5-6"
 PRICE = {"input_tokens": 4.0, "cache_creation_input_tokens": 5.0, "cache_read_input_tokens": 0.2, "output_tokens": 20.0}  # USD per million tokens
+SETUP = "configure a model in config.json and run ./bl llm-setup if it needs an API key"
 DAILY = 40                    # calls a day, discussions included: a stop for a runaway loop, far above normal use
 QUIET = 10 * 60               # an edit is followed by more edits; wait until none has come for this long
 REST = {"explore": 72 * 3600}  # at least this long between two automatic updates of one page
@@ -32,15 +27,75 @@ busy, errors, _failed, _guard = set(), {}, {}, threading.Lock()
 
 # ---- key and calls ----
 
-def key():
-    if config.C["claude"] is False: return None
-    q = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", SERVICE, "-a", ACCOUNT, "-w"], capture_output=True, text=True)
+@dataclass(frozen=True)
+class Backend:
+    api: str
+    url: str
+    model: str
+    needs_key: bool = True
+
+    def keychain(self):
+        if self.api == "anthropic":
+            return "booklib-anthropic", "claude-api"
+        return "booklib-llm", self.url
+
+
+LEGACY = Backend("anthropic", ANTHROPIC_URL, LEGACY_MODEL)
+
+
+def backend():
+    settings = config.C.get("llm")
+    if settings is None:
+        return None if config.C.get("claude") is False else LEGACY
+    if settings is False:
+        return None
+    if not isinstance(settings, dict):
+        raise ValueError("llm must be an object or false in config.json")
+    model = settings.get("model")
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError("set llm.model to the model ID in config.json")
+    api = settings.get("api", "chat")
+    if api == "anthropic":
+        return Backend(api, ANTHROPIC_URL, model.strip())
+    if api != "chat":
+        raise ValueError('llm.api must be "chat" or "anthropic"')
+    needs_key = settings.get("api_key", True)
+    if not isinstance(needs_key, bool):
+        raise ValueError("llm.api_key must be true or false. Store the key with ./bl llm-setup")
+    base = settings.get("base_url")
+    try:
+        url = urlsplit(base) if isinstance(base, str) else None
+        if (not url or not url.hostname or url.username is not None or url.query or url.fragment
+                or url.scheme != "https" and not (url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1", "::1"))):
+            raise ValueError
+        url.port  # validate the port
+    except ValueError:
+        raise ValueError("set llm.base_url to an HTTPS API base URL or a local HTTP URL")
+    return Backend(api, base.rstrip("/") + "/chat/completions", model.strip(), needs_key)
+
+
+def key(target):
+    service, account = target.keychain()
+    q = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", service, "-a", account, "-w"], capture_output=True, text=True)
     return q.stdout.strip() if q.returncode == 0 else None
 
 
-def setup():
-    print("Paste the Claude Console API key. It goes to the macOS keychain only, and is not shown while you type.")
-    subprocess.run(["/usr/bin/security", "add-generic-password", "-U", "-s", SERVICE, "-a", ACCOUNT, "-w"], check=True)
+def ready(target):
+    return target is not None and (not target.needs_key or bool(key(target)))
+
+
+def setup(legacy=False):
+    if not legacy and config.C.get("llm") is None:
+        raise ValueError("add an llm object to config.json first. See the README for examples")
+    target = LEGACY if legacy else backend()
+    if target is None:
+        raise ValueError("model readings are disabled for this library")
+    if not target.needs_key:
+        print("This model endpoint does not need an API key.")
+        return
+    service, account = target.keychain()
+    print("Paste the API key for %s. It goes to the macOS keychain." % urlsplit(target.url).hostname)
+    subprocess.run(["/usr/bin/security", "add-generic-password", "-U", "-s", service, "-a", account, "-w"], check=True)
     print("Saved. The shelf writes its first readings within a few minutes and updates them when your records change.")
 
 
@@ -48,43 +103,134 @@ def tables(c):
     c.executescript(TABLES); c.execute(records.NOTES)
 
 
-def spent(c):
-    return round(c.execute("SELECT COALESCE(sum(usd),0) FROM claude_calls WHERE at>=?", (datetime.now().strftime("%Y-%m"),)).fetchone()[0], 2)
+def monthly_cost(c):
+    amount, unknown = c.execute(
+        "SELECT COALESCE(sum(usd),0), count(*) - count(usd) FROM claude_calls WHERE at>=?",
+        (datetime.now().strftime("%Y-%m"),),
+    ).fetchone()
+    return round(amount, 2), bool(unknown)
 
 
-def _post(body, k):
-    r = urllib.request.Request(URL, json.dumps(body, ensure_ascii=False).encode(), {"content-type": "application/json", "x-api-key": k, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01"})
+def _post(body, k, target):
+    r = urllib.request.Request(target.url, json.dumps(body, ensure_ascii=False).encode(), {"content-type": "application/json"})
+    if target.api == "anthropic":
+        r.add_header("anthropic-version", "2026-10-21")
+        r.add_unredirected_header("x-api-key", k)
+        if target.model == LEGACY_MODEL:
+            r.add_header("anthropic-beta", "server-side-fallback-2026-07-01")
+    elif k:
+        r.add_unredirected_header("Authorization", "Bearer " + k)
     for n in range(3):
         try:
             with urllib.request.urlopen(r, timeout=600) as f: return json.loads(f.read())
         except urllib.error.HTTPError as e:
             with e:
-                try: why = json.loads(e.read())["error"]["message"]
-                except (ValueError, KeyError, TypeError): why = "HTTP %d" % e.code
                 wait = e.headers.get("retry-after") or ""
-            if e.code in (401, 403): raise ValueError("the API key was not accepted; run ./bl claude-setup again")
-            if e.code not in (408, 409, 429) and e.code < 500 or n == 2: raise ValueError("Claude API: " + why[:200])
+            if e.code in (401, 403):
+                raise ValueError("the API did not authorize the request. Check the model and API key")
+            if e.code not in (408, 409, 429) and e.code < 500 or n == 2:
+                raise ValueError("the model API returned HTTP %d" % e.code)
             time.sleep(min(int(wait), 60) if wait.isdigit() else 4 * (n + 1))
-        except OSError as e:      # not retried: the request may have been answered, and billed, already
-            raise ValueError("the Claude API could not be reached (%s)" % type(e).__name__)
+        except OSError as e:      # the request may have been answered and billed already
+            raise ValueError("the model API could not be reached (%s)" % type(e).__name__)
+        except ValueError:
+            raise ValueError("the model API returned an invalid response")
+
+
+def json_instruction(schema):
+    return "Return one JSON object matching this schema, without extra text.\n" + json.dumps(schema, ensure_ascii=False)
+
+
+def request(target, what, system, corpus, ask, schema):
+    if target.api == "anthropic":
+        context = {"type": "text", "text": corpus}
+        if what == "talk":
+            context["cache_control"] = {"type": "ephemeral"}
+        body = {"model": target.model, "max_tokens": 16000, "system": system,
+                "messages": [{"role": "user", "content": [context, {"type": "text", "text": ask}]}]}
+        if target.model == LEGACY_MODEL:
+            body["fallbacks"] = "default"
+            body["output_config"] = {"effort": "medium", "format": {"type": "json_schema", "schema": schema}}
+        else:
+            body["system"] += "\n\n" + json_instruction(schema)
+        return body
+    return {"model": target.model, "messages": [
+        {"role": "system", "content": system + "\n\n" + json_instruction(schema)},
+        {"role": "user", "content": corpus + "\n\n" + ask},
+    ]}
+
+
+def response(target, result):
+    """Read the provider's reply as (stop reason, text, estimated dollars)."""
+    if not isinstance(result, dict):
+        raise ValueError("the model API returned an invalid response")
+    if target.api == "anthropic":
+        usage = result.get("usage")
+        usd = None
+        if result.get("model", target.model) == LEGACY_MODEL and isinstance(usage, dict) and "input_tokens" in usage and "output_tokens" in usage:
+            usd = sum((usage.get(field) or 0) * rate for field, rate in PRICE.items()) / 1e6
+        text = "".join(b["text"] for b in result.get("content", []) if b.get("type") == "text")
+        stop = result.get("stop_reason")
+        return "stop" if stop == "end_turn" else stop, text, usd
+    choices = result.get("choices") or []
+    if not choices:
+        return None, None, None
+    choice = choices[0]
+    message = choice.get("message") or {}
+    return "refusal" if message.get("refusal") else choice.get("finish_reason"), message.get("content"), None
+
+
+def matches(value, schema):
+    kind = schema["type"]
+    if kind == "object":
+        fields = schema["properties"]
+        return isinstance(value, dict) and value.keys() == fields.keys() and all(matches(value[k], fields[k]) for k in fields)
+    if kind == "array":
+        return isinstance(value, list) and all(matches(item, schema["items"]) for item in value)
+    if kind == "integer":
+        return type(value) is int
+    return isinstance(value, str) and ("enum" not in schema or value in schema["enum"])
 
 
 def call(c, what, system, corpus, ask, schema, post=None):
-    """One request, one JSON object. In a discussion `corpus` is cached, so a follow-up soon after costs little."""
-    k = key()
-    if not k: raise ValueError("no API key yet; run ./bl claude-setup")
-    if c.execute("SELECT count(*) FROM claude_calls WHERE at>=?", (datetime.now().strftime("%Y-%m-%d"),)).fetchone()[0] >= DAILY: raise ValueError("the limit of %d calls a day is reached; it opens again tomorrow" % DAILY)
-    r = (post or _post)({"model": MODEL, "max_tokens": 16000, "system": system, "fallbacks": "default",
-                         "output_config": {"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
-                         "messages": [{"role": "user", "content": [dict({"type": "text", "text": corpus}, **({"cache_control": {"type": "ephemeral"}} if what == "talk" else {})), {"type": "text", "text": ask}]}]}, k)
-    u, stop = r.get("usage") or {}, r.get("stop_reason")
-    c.execute("INSERT INTO claude_calls(at,what,stop,usd) VALUES(?,?,?,?)", (db.now(), what, stop, sum((u.get(x) or 0) * p for x, p in PRICE.items()) / 1e6)); c.commit()
-    if stop != "end_turn": raise ValueError({"refusal": "Claude declined this one", "max_tokens": "the answer was cut off"}.get(stop, "the answer was not usable (%s)" % stop))
-    try: return json.loads("".join(b["text"] for b in r["content"] if b.get("type") == "text"))
-    except ValueError: raise ValueError("the answer was not usable")
+    target = backend()
+    if target is None:
+        raise ValueError("model readings are disabled for this library")
+    k = key(target) if target.needs_key else None
+    if target.needs_key and not k:
+        raise ValueError(SETUP)
+    body = request(target, what, system, corpus, ask, schema)
+    # Reserve a slot before making the request so concurrent jobs share the same limit.
+    slot = c.execute("""INSERT INTO claude_calls(at,what)
+        SELECT ?,? WHERE (SELECT count(*) FROM claude_calls WHERE at>=?) < ?""",
+        (db.now(), what, datetime.now().strftime("%Y-%m-%d"), DAILY))
+    c.commit()
+    if not slot.rowcount:
+        raise ValueError("the limit of %d calls a day is reached; it opens again tomorrow" % DAILY)
+    result = post(body, k) if post else _post(body, k, target)
+    try:
+        stop, text, usd = response(target, result)
+        if not isinstance(stop, str): stop = None
+    except (AttributeError, KeyError, TypeError, ValueError):
+        stop, text, usd = None, None, None
+    c.execute("UPDATE claude_calls SET stop=?, usd=? WHERE id=?", (stop, usd, slot.lastrowid)); c.commit()
+    if stop in ("refusal", "content_filter"):
+        raise ValueError("the model declined this request")
+    if stop in ("length", "max_tokens"):
+        raise ValueError("the model answer was cut off")
+    if stop != "stop" or not isinstance(text, str):
+        raise ValueError("the model did not return a complete answer")
+    text = re.sub(r"^```(?:json)?\s*\n(.*?)\n```$", r"\1", text.strip(), flags=re.S | re.I)
+    try:
+        page = json.loads(text)
+    except (ValueError, RecursionError):
+        raise ValueError("the model did not return valid JSON")
+    if not matches(page, schema):
+        raise ValueError("the model answer did not match the requested format")
+    return page
 
 
-# ---- what Claude reads ----
+# ---- what the model reads ----
 
 def cats():
     """({category: label}, {genre: category}, {genre as recorded: genre as shown})"""
@@ -295,18 +441,18 @@ def watch(every=300):
     """Started by the server: keeps the pages up to date without anybody opening them."""
     while True:
         try:
-            if key():
+            if ready(backend()):
                 c = db.connect()
                 try: tables(c); todo = due(c)
                 finally: c.close()
                 for k in todo: _work(k, lambda c, k=k: write(c, k))
-        except Exception as e: print("claude:", type(e).__name__, str(e)[:200], flush=True)
+        except Exception as e: print("llm:", type(e).__name__, str(e)[:200], flush=True)
         time.sleep(every)
 
 
 def refresh(c, k):
     if k != "explore" and k not in cats()[0]: raise KeyError(k)
-    if not key(): raise ValueError("no API key yet; run ./bl claude-setup")
+    if not ready(backend()): raise ValueError(SETUP)
     start(k, lambda c: write(c, k)); return {"started": k}
 
 
@@ -328,25 +474,25 @@ def answer(c, i, post=None):
     more = named(c, "\n".join(t["text"] for t in turns)); extra = ""
     if more: extra = "<full_notes>\n%s\n</full_notes>\n\n" % evidence(c, None, CAP_FULL, more)[0]
     a = check(call(c, "talk", told(SYSTEM), corpus, extra + "<discussion>\n%s\n</discussion>\n\n" % "\n\n".join(("Reader: " if t["who"] == "you" else "You: ") + t["text"] for t in turns) + told(TALK), SCHEMA["talk"], post), said)
-    turns.append({"who": "claude", "text": a["answer"].strip() + ("\n\n" + a["back"].strip() if a["back"].strip() else ""), "books": a["books"], "at": db.now()})
+    turns.append({"who": "assistant", "text": a["answer"].strip() + ("\n\n" + a["back"].strip() if a["back"].strip() else ""), "books": a["books"], "at": db.now()})
     n = c.execute("UPDATE talks SET turns=?, updated=? WHERE id=? AND turns=?", (json.dumps(turns, ensure_ascii=False), db.now(), i, r["turns"])).rowcount; c.commit()
-    if not n: raise ValueError("the discussion changed while Claude was answering; ask again")
+    if not n: raise ValueError("the discussion changed while the model was answering; ask again")
     return turns
 
 
 def say(c, J):
-    """A message from the page. It is saved before Claude is asked, so an error never loses what was typed. Without text: ask again."""
+    """A message from the page. It is saved before the model is asked, so an error never loses what was typed. Without text: ask again."""
     text, i = str(J.get("text") or "").strip(), J.get("id")
     if len(text) > 8000: raise ValueError("that message is too long; 8000 characters at most")
     if i is None:
         if not text: raise ValueError("write something first")
-        turns = [{"who": "claude", "text": str(J["about"])[:1000], "books": [], "at": db.now()}] if J.get("about") else []
+        turns = [{"who": "assistant", "text": str(J["about"])[:1000], "books": [], "at": db.now()}] if J.get("about") else []
         turns.append({"who": "you", "text": text, "at": db.now()}); cat = J.get("cat") if J.get("cat") in cats()[0] else None
         i = c.execute("INSERT INTO talks(cat,at,updated,turns) VALUES(?,?,?,?)", (cat, db.now(), db.now(), json.dumps(turns, ensure_ascii=False))).lastrowid
     else:
         r = c.execute("SELECT * FROM talks WHERE id=?", (int(i),)).fetchone()
         if not r: raise KeyError(i)
-        if "talk:%d" % r["id"] in busy: raise ValueError("Claude is still answering")
+        if "talk:%d" % r["id"] in busy: raise ValueError("The model is still answering")
         turns = json.loads(r["turns"])
         if text:
             turns.append({"who": "you", "text": text, "at": db.now()})
@@ -364,5 +510,14 @@ def drop(c, i):
 def state(c):
     """For the page. `busy` holds page keys and talk:ID."""
     tables(c)
-    return {"ready": bool(key()), "readings": {r["key"]: dict(json.loads(r["body"]), at=r["at"]) for r in c.execute("SELECT * FROM readings")},
-            "talks": [dict(r, turns=json.loads(r["turns"])) for r in c.execute("SELECT * FROM talks ORDER BY updated DESC")], "busy": sorted(busy), "errors": dict(errors), "spent": spent(c)}
+    setup_error = None
+    try:
+        available = ready(backend())
+    except ValueError as e:
+        available = False
+        setup_error = str(e)
+    spent, incomplete = monthly_cost(c)
+    return {"ready": available, "setupError": setup_error,
+            "readings": {r["key"]: dict(json.loads(r["body"]), at=r["at"]) for r in c.execute("SELECT * FROM readings")},
+            "talks": [dict(r, turns=json.loads(r["turns"])) for r in c.execute("SELECT * FROM talks ORDER BY updated DESC")],
+            "busy": sorted(busy), "errors": dict(errors), "spent": spent, "costIncomplete": incomplete}

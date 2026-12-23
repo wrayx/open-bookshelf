@@ -21,7 +21,7 @@
 <section class="hero">
   <div class="wrap">
     <h1>A bookshelf that reads&nbsp;you&nbsp;back</h1>
-    <p class="lead">Point it at a folder of ebooks and it becomes a shelf on your own computer. Leave a line about each book, and an LLM reads what you wrote: it shows you the pattern, and the contradiction, that you could feel but not name.</p>
+    <p class="lead">Point it at a folder of ebooks and it becomes a shelf on your own computer. With a model of your choice, it reads what you wrote about your books and looks for patterns and contradictions.</p>
     <p class="acts"><a class="btn main" href="#start">Get started</a><a class="btn" href="https://github.com/wrayx/open-bookshelf">View the source</a></p>
   </div>
   <div class="row" aria-hidden="true">
@@ -49,7 +49,7 @@
       <div class="rec"><img src="img/cover-moonstone.jpg" width="320" height="480" alt=""><div><b>The Moonstone</b><p>Everyone tells the story and nobody notices themselves in it.</p></div></div>
     </div>
     <div class="step">
-      <h3>What Claude proposes</h3>
+      <h3>What the model proposes</h3>
       <p class="claim">A gap counts as evidence</p>
       <p>Memoir or detective story, you read the hole in the account as the most honest part of it.</p>
     </div>
@@ -69,7 +69,7 @@
 
 <section class="wrap">
   <h2>A good shelf first</h2>
-  <p class="intro">The shelf works without Claude, an account or a connection. Only sending to Kindle and looking up a cover go online.</p>
+  <p class="intro">The shelf works offline without an account or a model. Readings are optional and can use a hosted model or one running on your computer.</p>
   <div class="two">
     <dl class="facts">
       <dt>Your folders stay as they are</dt><dd>EPUB, MOBI, AZW3 and calibre libraries. Several files of one book become one entry. Files are only read, unless you allow a folder to be managed.</dd>
@@ -88,12 +88,12 @@
   <div class="scroll"><table>
     <thead><tr><th scope="col">If you use</th><th scope="col">This is sent</th><th scope="col">This never is</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Readings by Claude</th><td data-h="Sent">Titles, authors, status, ratings, dates, comments, notes and discussions, to the Claude API with your own key</td><td data-h="Never sent">Book files, file paths, mail addresses</td></tr>
+      <tr><th scope="row">Model readings</th><td data-h="Sent">Titles, authors, status, ratings, dates, comments, notes and discussions, to the model endpoint you choose</td><td data-h="Never sent">Book files, file paths, mail addresses</td></tr>
       <tr><th scope="row">Send to Kindle</th><td data-h="Sent">The book you chose, through your Gmail to your Kindle</td><td data-h="Never sent">Your reading records</td></tr>
       <tr><th scope="row">Cover lookup</th><td data-h="Sent">The link or ISBN you pasted, to the site it names or to Amazon</td><td data-h="Never sent">The rest of your library</td></tr>
     </tbody>
   </table></div>
-  <p class="note">Pages by Claude are paid for through your own API key. The Explore page shows the month's total, and the program stops at 40 calls a day.</p>
+  <p class="note">Hosted providers may charge for readings. The shelf allows 40 generation requests a day.</p>
 </section>
 
 <section class="wrap" id="start">
@@ -106,6 +106,7 @@ cd open-bookshelf
     <div><h3>Then use your own books</h3><pre tabindex="0"><code>./bl init ~/Books
 ./bl scan
 ./bl serve</code></pre><p>Your library is kept in <code>~/.booklib</code>, apart from the code.</p></div>
+    <div><h3>Turn on model readings</h3><p>Choose a hosted or local chat model in <code>config.json</code>. Use a larger model with a long context window for better readings of a whole library.</p><pre tabindex="0"><code>./bl llm-setup</code></pre><p>Run this if your endpoint needs an API key. The key stays in the macOS keychain. <a href="https://github.com/wrayx/open-bookshelf#model-readings">See setup examples</a>.</p></div>
   </div>
 </section>
 

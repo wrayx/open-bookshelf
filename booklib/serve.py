@@ -3,7 +3,7 @@ import ipaddress, json, mimetypes, re, socket, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
-from . import claude, config, cover, db, desk, kindle, names, records
+from . import llm, config, cover, db, desk, kindle, names, records
 
 WEB = Path(__file__).parent / "web"
 CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -42,7 +42,7 @@ def shelf(c):
         d.update(section="removed" if b["removed"] else "book" if b["id"] in counted else "comic" if b["kind"] == "comic" else "fanfic", cover=cov, files=len(fs), epub=any(f["format"] == "epub" and not f["error"] for f in fs), sent=sent.get(b["id"]), annotated=any(desk.annotated(f["path"]) and not f["error"] for f in fs), notes=b["id"] in noted)
         d["progress"] = desk.progress(b) if b["status"] == "reading" else None
         out.append(d)
-    return {"books": out, "summaries": claude.standing(), "mail": kindle.ready(), "kindle": kindle.config().get("address")}
+    return {"books": out, "summaries": llm.standing(), "mail": kindle.ready(), "kindle": kindle.config().get("address")}
 
 
 def detail(c, i):
@@ -80,7 +80,7 @@ class H(BaseHTTPRequestHandler):
             c = db.connect()
             try:
                 if p == "/api/shelf": return self.out(200, shelf(c))
-                if p == "/api/claude": return self.out(200, claude.state(c))
+                if p in ("/api/llm", "/api/claude"): return self.out(200, llm.state(c))
                 if p == "/api/todo": return self.out(200, records.todo(c))
                 m = re.match(r"^/api/book/(\d+)$", p)
                 if m: return self.out(200, detail(c, int(m[1])))
@@ -105,14 +105,14 @@ class H(BaseHTTPRequestHandler):
         if n > 100000: return self.out(413, {"error": "too large"})
         try: J = json.loads(self.rfile.read(n) or b"{}")
         except ValueError: return self.out(400, {"error": "bad json"})
-        q = re.match(r"^/api/claude/(refresh|say|drop)$", urlparse(self.path).path)
+        q = re.match(r"^/api/(?:llm|claude)/(refresh|say|drop)$", urlparse(self.path).path)
         m = re.match(r"^/api/book/(\d+)(/send|/prepare|/cover|/remove)?$", urlparse(self.path).path)
         if not (m or q) or not isinstance(J, dict): return self.out(404, {"error": "not found"})
         c = db.connect()
         try:
-            if q: claude.tables(c)
+            if q: llm.tables(c)
             i = int(m[1]) if m else None
-            if q: r = claude.refresh(c, str(J.get("key"))) if q[1] == "refresh" else claude.say(c, J) if q[1] == "say" else claude.drop(c, J.get("id") or 0)
+            if q: r = llm.refresh(c, str(J.get("key"))) if q[1] == "refresh" else llm.say(c, J) if q[1] == "say" else llm.drop(c, J.get("id") or 0)
             elif m[2] == "/send": r = kindle.send(c, i, J.get("file"))
             elif m[2] == "/prepare": r = kindle.prepare(c, i, J.get("file"))
             elif m[2] == "/cover": r = cover.put(c, i, str(J.get("source") or ""), J.get("file"), bool(J.get("all")), web=True)
@@ -140,7 +140,7 @@ class Dual(Server):
 
 def run(port, lan=False):
     db.connect().close()
-    threading.Thread(target=claude.watch, daemon=True).start()
+    threading.Thread(target=llm.watch, daemon=True).start()
     s = Dual(("::", port), H) if lan else Server(("127.0.0.1", port), H)
     print("http://localhost:%d/%s" % (port, "  (home network too)" if lan else ""), flush=True)
     s.serve_forever()

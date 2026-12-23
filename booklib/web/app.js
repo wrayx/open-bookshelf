@@ -162,23 +162,23 @@ const Pattern = ({item, find, onopen}) => { const q = item.quote, b = q && find(
   return el("article", {class: "bl-pattern"}, item.title && el("h3", null, item.title), el("p", null, item.text), b && el("figure", {class: "bl-quote"}, el("blockquote", {lang: b.lang}, q.text), el("figcaption", null, q.whose === "you" ? "You, on " : "You copied this from ", el("span", {lang: b.lang}, b.title))), BookRow({ids: item.books || [], find, onopen})); };
 const Question = ({text, onpick}) => el("button", {class: "bl-question", type: "button", onclick: () => onpick(text)}, el("span", null, text), el("b", null, "Discuss"));
 const day = s => { const d = new Date(s); return d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? "" : " " + d.getFullYear()); };
-/** Under a page Claude wrote: when, what changed, and a way to have it written again. */
-const Freshness = ({at, changed, busy, error, onrefresh}) => el("p", {class: "bl-fresh"}, el("span", {role: "status"}, busy ? "Claude is reading your records again. This takes a minute or two." : [at && "Updated " + day(at) + ".", changed].filter(Boolean).join(" ")), error && !busy && el("span", {class: "bl-bad"}, "Not updated: " + error + "."), !busy && onrefresh && el("button", {class: "bl-textbtn", type: "button", "data-k": "refresh", onclick: onrefresh}, at ? "Read again" : "Read this shelf"));
+/** Under a model-written page: when, what changed, and a way to have it written again. */
+const Freshness = ({at, changed, busy, error, onrefresh}) => el("p", {class: "bl-fresh"}, el("span", {role: "status"}, busy ? "The model is reading your records again." : [at && "Updated " + day(at) + ".", changed].filter(Boolean).join(" ")), error && !busy && el("span", {class: "bl-bad"}, "Not updated: " + error + "."), !busy && onrefresh && el("button", {class: "bl-textbtn", type: "button", "data-k": "refresh", onclick: onrefresh}, at ? "Read again" : "Read this shelf"));
 /** The top of a category: the idea in a paragraph; the patterns behind it on request. */
 function CategoryReading({reading: r, fallback, busy, error, open, ontoggle, find, onopen, onrefresh, ondiscuss}) {
   if (!r) return el("div", {class: "bl-reading"}, fallback && el("p", {class: "bl-summary"}, fallback), (busy || error || onrefresh) && Freshness({busy, error, onrefresh}));
   const d = el("details", {class: "bl-closer", open, ontoggle: e => ontoggle && ontoggle(e.target.open)}, el("summary", {"data-k": "closer"}, "Look closer"), el("div", {class: "bl-patterns"}, r.threads.map(item => Pattern({item, find, onopen})), el("div", {class: "bl-full"}, Pattern({item: Object.assign({title: "What does not fit"}, r.against), find, onopen}))),
-    r.question && Question({text: r.question, onpick: ondiscuss}),
+    r.question && ondiscuss && Question({text: r.question, onpick: ondiscuss}),
     r.next.some(n => find(n.book)) && el("div", {class: "bl-next"}, el("h3", null, "Already on your shelf"), r.next.map(n => [find(n.book), n.why]).filter(x => x[0]).map(([b, why]) => el("button", {class: "bl-tick", type: "button", "data-k": "next:" + b.id, onclick: () => onopen(b)}, BookCover(b), el("span", null, el("span", {class: "bl-t", lang: b.lang}, b.title), el("span", {class: "bl-why"}, why))))));
   return el("div", {class: "bl-reading"}, el("p", {class: "bl-summary"}, r.summary), Freshness({at: r.at, changed: r.changed, busy, error, onrefresh}), d);
 }
 /** One discussion. onsay(text) with "" asks for the answer again. */
 function Discussion({talk, busy, error, input, find, onopen, onsay, ondelete, open, ontoggle}) {
   const first = talk.turns.find(t => t.who === "you") || talk.turns[0], last = talk.turns[talk.turns.length - 1];
-  return el("details", {class: "bl-talk", open, ontoggle: e => ontoggle(e.target.open)}, el("summary", {"data-k": "talk:" + talk.id}, el("span", {class: "n"}, (talk.turns[0].who === "claude" ? talk.turns[0] : first).text), el("span", {class: "bl-count"}, day(talk.updated))),
-    el("div", {class: "bl-turns"}, talk.turns.map(t => el("div", {class: "bl-turn " + t.who}, el("b", null, t.who === "you" ? "You" : "Claude"), t.text.split(/\n+/).map(p => el("p", null, p)), t.books && BookRow({ids: t.books, find, onopen})))),
-    busy ? el("p", {class: "bl-hint", role: "status"}, "Claude is going through your notes…") : last.who === "you" ? el("p", {class: "bl-hint"}, error ? "No answer: " + error + ". " : "Not answered yet. ", el("button", {class: "bl-textbtn", type: "button", onclick: () => onsay("")}, "Ask again")) : null,
-    !busy && last.who === "claude" && input, !busy && el("button", {class: "bl-textbtn quiet", type: "button", onclick: ondelete}, "Delete discussion"));
+  return el("details", {class: "bl-talk", open, ontoggle: e => ontoggle(e.target.open)}, el("summary", {"data-k": "talk:" + talk.id}, el("span", {class: "n"}, (talk.turns[0].who !== "you" ? talk.turns[0] : first).text), el("span", {class: "bl-count"}, day(talk.updated))),
+    el("div", {class: "bl-turns"}, talk.turns.map(t => el("div", {class: "bl-turn " + (t.who === "you" ? "you" : "assistant")}, el("b", null, t.who === "you" ? "You" : "Assistant"), t.text.split(/\n+/).map(p => el("p", null, p)), t.books && BookRow({ids: t.books, find, onopen})))),
+    busy ? el("p", {class: "bl-hint", role: "status"}, "The model is going through your notes…") : last.who === "you" ? el("p", {class: "bl-hint"}, error ? "No answer: " + error + ". " : "Not answered yet. ", onsay && el("button", {class: "bl-textbtn", type: "button", onclick: () => onsay("")}, "Ask again")) : null,
+    !busy && last.who !== "you" && input, !busy && el("button", {class: "bl-textbtn quiet", type: "button", onclick: ondelete}, "Delete discussion"));
 }
 /** Text box and button. The element is kept between redraws, so an update never takes away what is being typed. */
 function Composer({label, placeholder, action = "Ask", onsend}) {
@@ -188,7 +188,7 @@ function Composer({label, placeholder, action = "Ask", onsend}) {
 }
 
 /** The whole shelf. One choice per group; choices in different groups combine. `keepInUrl` puts them in the address, so Back works. The element has update(books). */
-function LibraryPage({books: all, summaries = {}, claude = null, value, view = "gallery", onopen, menu: itemsFor, keepInUrl, onrefresh, onsay, ondrop}) {
+function LibraryPage({books: all, summaries = {}, analysis = null, value, view = "gallery", onopen, menu: itemsFor, keepInUrl, onrefresh, onsay, ondrop}) {
   let books = all, topic = null, closer = false;          // topic: the question being answered in Explore, {text, cat}
   const talking = new Set(), boxes = new Map(), find = id => all.find(b => b.id === id && sectionOf(b) !== "removed");
   const boxOf = (id, make) => { if (!boxes.has(id)) boxes.set(id, make()); return boxes.get(id); };
@@ -210,17 +210,18 @@ function LibraryPage({books: all, summaries = {}, claude = null, value, view = "
   side.append(el("p", {class: "bl-brand"}, "Library"), menu, el("div"));
   const discuss = (text, cat) => { topic = {text, cat}; if (F.home !== "explore") go(Object.assign({}, none, {home: "explore"})); else draw(); const f = boxes.get("new"); f.scrollIntoView({block: "center"}); f.box.focus({preventScroll: true}); };
   function explorePage() {
-    const C = claude, r = C.readings.explore, is = k => C.busy.includes(k), item = i => Pattern({item: i, find, onopen: show});
+    const C = analysis, r = C.readings.explore, is = k => C.busy.includes(k), item = i => Pattern({item: i, find, onopen: show});
     const ask = boxOf("new", () => Composer({label: "Ask about your reading", placeholder: "Why do I keep leaving biographies unfinished? Any language is fine.", onsend: async text => { const id = await onsay({text, about: topic && topic.text, cat: topic && topic.cat}); if (!id) return false; topic = null; talking.add(id); draw(); }}));
     return el("div", {class: "bl-explore"},
       r ? [el("div", {class: "bl-patterns"}, r.patterns.map(item)),
         r.pairs.length > 0 && el("section", null, el("h2", null, "Two books talking"), el("div", {class: "bl-pairs"}, r.pairs.map(p => el("article", {class: "bl-pair"}, BookRow({ids: [p.a, p.b], find, onopen: show}), el("div", null, el("h3", null, p.title), el("p", null, p.text)))))),
         el("section", null, el("h2", null, "Where you contradict yourself"), item(r.against))] : null,
-      el("section", {class: "bl-discuss"}, el("h2", null, "Discuss"), r && !topic && el("div", {class: "bl-questions"}, r.questions.map(q => Question({text: q, onpick: discuss}))),
-        topic && el("div", {class: "bl-topic"}, el("p", null, topic.text), el("button", {class: "bl-textbtn", type: "button", onclick: () => { topic = null; draw(); }}, "Ask something else")), ask,
-        C.talks.map(t => Discussion({talk: t, busy: is("talk:" + t.id), error: C.errors["talk:" + t.id], find, onopen: show, open: talking.has(t.id), ontoggle: o => o ? talking.add(t.id) : talking.delete(t.id), onsay: text => onsay({id: t.id, text}), ondelete: () => ondrop(t.id),
-          input: boxOf(t.id, () => Composer({label: "Reply in discussion " + t.id, placeholder: "Reply", action: "Reply", onsend: async text => !!await onsay({id: t.id, text})}))}))),
-      el("p", {class: "bl-hint"}, `These pages are written by Claude from your ratings, comments and notes, and can be wrong. Cost this month: about $${C.spent.toFixed(2)}.`));
+      el("section", {class: "bl-discuss"}, el("h2", null, "Discuss"), C.ready && r && !topic && el("div", {class: "bl-questions"}, r.questions.map(q => Question({text: q, onpick: discuss}))),
+        C.ready && topic && el("div", {class: "bl-topic"}, el("p", null, topic.text), el("button", {class: "bl-textbtn", type: "button", onclick: () => { topic = null; draw(); }}, "Ask something else")), C.ready && ask,
+        C.talks.map(t => Discussion({talk: t, busy: is("talk:" + t.id), error: C.errors["talk:" + t.id], find, onopen: show, open: talking.has(t.id), ontoggle: o => o ? talking.add(t.id) : talking.delete(t.id), onsay: C.ready ? text => onsay({id: t.id, text}) : null, ondelete: () => ondrop(t.id),
+          input: C.ready && boxOf(t.id, () => Composer({label: "Reply in discussion " + t.id, placeholder: "Reply", action: "Reply", onsend: async text => !!await onsay({id: t.id, text})}))}))),
+      C.ready && el("p", {class: "bl-hint"}, "The model uses your ratings, comments and notes. Its readings can be wrong.",
+        C.costIncomplete ? (C.spent ? ` Tracked costs this month: about $${C.spent.toFixed(2)}. See your provider for other charges.` : " Check your provider for any charges.") : C.spent > 0 && ` Estimated cost this month: $${C.spent.toFixed(2)}.`));
   }
   const root = el("div", {class: "bl bl-app"}, el("div", {class: "bl-shell"}, side, el("main", {class: "bl-main"}, head, el("div", {class: "bl-tools"}, tabs, search, sorter), body)), dlg);
   if (itemsFor) root.addEventListener("contextmenu", e => {      // right-click, or the menu key on a focused book
@@ -233,9 +234,9 @@ function LibraryPage({books: all, summaries = {}, claude = null, value, view = "
     if (box.value !== F.q) box.value = F.q;
     sorter.value = F.sort;
     const sec = SECTION[F.home] ? F.home : "book"; books = all.filter(b => sectionOf(b) === sec);
-    const explore = F.home === "explore" && !!claude, browse = F.home === "browse" || F.home === "explore" && !claude, any = F.status || F.cat || F.lang || F.q.trim(), cats = [...CATS.filter(c => c.id !== "comics" || books.some(b => catsOf(b).includes("comics"))), ...(books.some(b => catsOf(b).includes("other")) ? [OTHER] : [])];
+    const explore = F.home === "explore" && !!analysis, browse = F.home === "browse" || F.home === "explore" && !analysis, any = F.status || F.cat || F.lang || F.q.trim(), cats = [...CATS.filter(c => c.id !== "comics" || books.some(b => catsOf(b).includes("comics"))), ...(books.some(b => catsOf(b).includes("other")) ? [OTHER] : [])];
     side.lastChild.replaceWith(SideNav({value: Object.assign({}, F, {home: explore || browse || sec !== "book" ? F.home : any ? "-" : "all"}), open, onpick: pick, groups: [
-      {id: "home", items: [{id: "all", label: "All books", count: all.filter(b => sectionOf(b) === "book").length}, {id: "browse", label: "Browse categories"}, claude && {id: "explore", label: "Explore"}].filter(Boolean)},
+      {id: "home", items: [{id: "all", label: "All books", count: all.filter(b => sectionOf(b) === "book").length}, {id: "browse", label: "Browse categories"}, analysis && {id: "explore", label: "Explore"}].filter(Boolean)},
       {id: "home", label: "Set apart", items: Object.entries(SECTION).map(([id, label]) => ({id, label, count: all.filter(b => sectionOf(b) === id).length})).filter(x => x.count || F.home === x.id)},
       sec === "book" && {id: "cat", label: "Categories", items: cats.map(c => ({id: c.id, label: c.label, cat: c.id, count: count("cat", b => inCat(b, c.id)), children: kidsOf(c).map(([g, n]) => ({id: c.id + "/" + g, label: g, count: n}))}))},
       {id: "status", label: "Status", items: Object.entries(Object.assign({}, STATUS, {none: UNMARKED})).map(([id, label]) => ({id, label, status: id, count: count("status", b => stateOf(b) === id)}))},
@@ -248,9 +249,9 @@ function LibraryPage({books: all, summaries = {}, claude = null, value, view = "
     const title = explore ? "Explore" : browse ? "Browse categories" : sec !== "book" ? SECTION[sec] : C ? C.label : F.status ? sname : F.lang ? LANG[F.lang] : F.q.trim() ? "Search results" : "All books";
     const tok = browse || explore ? [] : [(C || sec !== "book") && F.status && ["status", sname], (C || F.status || sec !== "book") && F.lang && ["lang", LANG[F.lang]]].filter(Boolean);
     head.replaceChildren(el("div", {class: "bl-head"}, el("h1", null, title), el("span", {class: "bl-count", role: "status"}, explore ? "" : browse ? `${cats.length} categories` : on < L.length ? `${on} of ${plural(L.length)} on the board` : plural(L.length)), tok.length > 0 && el("span", {class: "bl-line"}, tok.map(([g, t]) => FilterToken({label: t, onremove: () => pick(g, F[g])})))),
-      ...(explore ? [el("div", {class: "bl-reading"}, el("p", {class: "bl-summary"}, claude.readings.explore ? claude.readings.explore.opening : claude.ready ? "Claude has not read the whole library yet." : "Claude can read your ratings, comments and notes, write this page, and talk it over with you. To turn it on, run ./bl claude-setup in the folder of this program and paste your API key there."),
-        (claude.ready || claude.readings.explore) && Freshness({at: (claude.readings.explore || {}).at, changed: (claude.readings.explore || {}).changed, busy: claude.busy.includes("explore"), error: claude.errors.explore, onrefresh: claude.ready ? () => onrefresh("explore") : null}))] : []),
-      ...(C && !browse && !explore && F.cat === cid && (summaries[cid] || claude) ? [CategoryReading({reading: claude && claude.readings[cid], fallback: summaries[cid], busy: claude && claude.busy.includes(cid), error: claude && claude.errors[cid], open: closer, ontoggle: o => { closer = o; }, find, onopen: show, onrefresh: claude && claude.ready && C !== OTHER ? () => onrefresh(cid) : null, ondiscuss: q => discuss(q, cid)})] : []),
+      ...(explore ? [el("div", {class: "bl-reading"}, el("p", {class: "bl-summary"}, analysis.readings.explore ? analysis.readings.explore.opening : analysis.ready ? "The model has yet to read the whole library." : analysis.setupError || "To turn on readings, choose a model in config.json. If your provider requires a key, run ./bl llm-setup."),
+        (analysis.ready || analysis.readings.explore) && Freshness({at: (analysis.readings.explore || {}).at, changed: (analysis.readings.explore || {}).changed, busy: analysis.busy.includes("explore"), error: analysis.errors.explore, onrefresh: analysis.ready ? () => onrefresh("explore") : null}))] : []),
+      ...(C && !browse && !explore && F.cat === cid && (summaries[cid] || analysis) ? [CategoryReading({reading: analysis && analysis.readings[cid], fallback: summaries[cid], busy: analysis && analysis.busy.includes(cid), error: analysis && analysis.errors[cid], open: closer, ontoggle: o => { closer = o; }, find, onopen: show, onrefresh: analysis && analysis.ready && C !== OTHER ? () => onrefresh(cid) : null, ondiscuss: analysis && analysis.ready ? q => discuss(q, cid) : null})] : []),
       ...(C && !browse && !explore ? [el("div", {class: "bl-sub"}, GenreChips({cat: cid, value: F.cat, items: [[cid, "All", count("cat", b => inCat(b, cid))], ...kidsOf(C).map(([g, n]) => [cid + "/" + g, g, n])], onpick: id => go({cat: id})}))] : []),
       ...(sec === "removed" ? [el("p", {class: "bl-hint"}, "At the next sync (./bl clear) their records are deleted, and files in managed folders move to the folder for removed books. Until then, open or right-click a book to put it back.")] : []));
     tabs.replaceChildren(ViewTabs({value: F.view, onpick: v => go({view: v})})); tabs.hidden = sorter.hidden = browse || explore; root.classList.toggle("exploring", explore);
@@ -263,7 +264,7 @@ function LibraryPage({books: all, summaries = {}, claude = null, value, view = "
   }
   read(); Object.assign(F, value);
   if (keepInUrl) addEventListener("popstate", () => { read(); draw(); });
-  root.update = (B, T, C) => { all = B; summaries = T || summaries; if (C !== undefined) claude = C; draw(); };
+  root.update = (B, T, C) => { all = B; summaries = T || summaries; if (C !== undefined) analysis = C; draw(); };
   draw(); return root;
 }
 window.Booklib = {LibraryPage, SideNav, ShelfTile, GenreChips, FilterToken, ViewTabs, SearchField, BookCover, BookCard, BookList, Board, StatusLabel, GenreTag, Rating, Progress, Button, Field, CoverForm, FileList, BookDetail, Pattern, Question, CategoryReading, Discussion, Composer, ContextMenu, ConfirmDialog, Toast, EmptyState, CATS, STATUS, LANG};
@@ -350,23 +351,23 @@ async function show(s) {
     catch (e) { toast("Not sent: " + e.message); btn.disabled = false; btn.textContent = was; }
   }
 }
-/** Claude's pages. An older server has none; the shelf then works without them. While Claude writes, look again every few seconds. */
+/** Poll more often while the model is working. */
 async function readings() {
-  let j; try { j = await api("/api/claude"); } catch (e) { j = AI; }
+  let j; try { j = await api("/api/llm"); } catch (e) { j = AI; }
   const changed = JSON.stringify(j) !== JSON.stringify(AI); AI = j; clearTimeout(poll);
   if (j) poll = setTimeout(() => document.hidden ? readings.later = true : readings(), j.busy.length ? 4000 : 120000);
   if (changed && page) page.update(S.books, S.summaries, AI);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && readings.later) { readings.later = false; readings(); } });
-const claudeActs = {
-  onrefresh: async key => { try { await api("/api/claude/refresh", {key}); } catch (e) { toast("Not started: " + e.message); } await readings(); },
-  onsay: async msg => { try { const r = await api("/api/claude/say", msg); await readings(); return r.id; } catch (e) { toast("Not sent: " + e.message); return null; } },
-  ondrop: async id => { if (!await ConfirmDialog({title: "Delete this discussion?", action: "Delete", text: ["What you wrote in it is deleted too. This cannot be undone."]}).ask(main)) return; try { await api("/api/claude/drop", {id}); } catch (e) { toast("Not deleted: " + e.message); } await readings(); }};
+const readingActions = {
+  onrefresh: async key => { try { await api("/api/llm/refresh", {key}); } catch (e) { toast("Not started: " + e.message); } await readings(); },
+  onsay: async msg => { try { const r = await api("/api/llm/say", msg); await readings(); return r.id; } catch (e) { toast("Not sent: " + e.message); return null; } },
+  ondrop: async id => { if (!await ConfirmDialog({title: "Delete this discussion?", action: "Delete", text: ["What you wrote in it is deleted too. This cannot be undone."]}).ask(main)) return; try { await api("/api/llm/drop", {id}); } catch (e) { toast("Not deleted: " + e.message); } await readings(); }};
 async function load() {
   try { S = await api("/api/shelf"); }
   catch (e) { if (page) toast("Cannot read the library: " + e.message); else main.replaceChildren(EmptyState({title: "Cannot read the library", text: e.message, action: "Try again", onaction: load})); return; }
   S.books.forEach(b => { b.cover = b.cover && "/cover/" + b.cover; });
-  if (page) page.update(S.books, S.summaries); else main.replaceChildren(page = LibraryPage(Object.assign({books: S.books, summaries: S.summaries, claude: AI, onopen: show, menu: menuOf, keepInUrl: true}, claudeActs)));
+  if (page) page.update(S.books, S.summaries); else main.replaceChildren(page = LibraryPage(Object.assign({books: S.books, summaries: S.summaries, analysis: AI, onopen: show, menu: menuOf, keepInUrl: true}, readingActions)));
 }
 readings().then(load);
 })();

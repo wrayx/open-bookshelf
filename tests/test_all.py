@@ -4,7 +4,7 @@ from pathlib import Path
 
 TMP = tempfile.mkdtemp(); os.environ["BOOKLIB_HOME"] = TMP; os.environ.pop("BOOKLIB_DATA", None)      # never the library of whoever runs the tests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from booklib import claude, config, cover, db, desk, epub, kindle, names, records, scan, serve  # noqa: E402
+from booklib import llm, config, cover, db, desk, epub, kindle, names, records, scan, serve  # noqa: E402
 
 ZH = "天地玄黄宇宙洪荒日月盈昃辰宿列张" * 200
 
@@ -372,22 +372,24 @@ class Settings(unittest.TestCase):
         self.assertEqual((len(C["categories"]), C["genre_names"]["甲"], C["genre_names"]["历史"], C["folders"]["skip"]), (1, "Y", "History", ["_removed"]))
         self.assertRaises(SystemExit, config.merged, {"sources": [{"name": "a", "path": "x"}, {"name": "a", "path": "y"}]})
 
-    def test_claude_can_be_turned_off(self):
-        config.C["claude"] = False
-        with mock.patch.object(claude.subprocess, "run") as run: self.assertIsNone(claude.key()); run.assert_not_called()
+    def test_model_readings_can_be_turned_off(self):
+        for settings in ({"claude": False}, {"llm": False}):
+            with mock.patch.dict(config.C, settings), mock.patch.object(llm.subprocess, "run") as run:
+                self.assertFalse(llm.ready(llm.backend()))
+                run.assert_not_called()
 
     def test_no_name_left_in_the_instructions(self):
         config.C["reader"] = "Alex"
-        for t in (claude.SYSTEM, claude.CATEGORY, claude.EXPLORE, claude.TALK): self.assertIn("Alex", claude.told(t)) if "{reader}" in t else None; self.assertNotIn("{", claude.told(t))
+        for t in (llm.SYSTEM, llm.CATEGORY, llm.EXPLORE, llm.TALK): self.assertIn("Alex", llm.told(t)) if "{reader}" in t else None; self.assertNotIn("{", llm.told(t))
 
 
-class Claude(unittest.TestCase):
+class Readings(unittest.TestCase):
     """Never calls the API: `post` is replaced, and the key with it."""
     def setUp(self):
-        self.c = db.connect(); claude.tables(self.c); self.sent = []
+        self.c = db.connect(); llm.tables(self.c); self.sent = []
         for t in ("books", "files", "notes", "readings", "talks", "claude_calls", "history"): self.c.execute("DELETE FROM " + t)
-        claude._failed.clear(); claude.errors.clear(); claude.busy.clear()
-        k = mock.patch.object(claude, "key", lambda: "sk-test"); k.start(); self.addCleanup(k.stop); self.addCleanup(self.c.close)
+        llm._failed.clear(); llm.errors.clear(); llm.busy.clear()
+        k = mock.patch.object(llm, "key", lambda target: "sk-test"); k.start(); self.addCleanup(k.stop); self.addCleanup(self.c.close)
         old = "2020-01-01T00:00:00"
         for i, (t, g, st, com) in enumerate([("甲书", "Fiction", "finished", "我喜欢，这个人。"), ("Beta", "女性", "finished", None), ("丙书", "Fiction, Crime", "dropped", None), ("未读", "Fiction", None, None), ("Loner", "Crime", "finished", None)], 1):
             self.c.execute("INSERT INTO books(id,title,genre,status,comment,updated) VALUES(?,?,?,?,?,?)", (i, t, g, st, com, old))
@@ -401,55 +403,101 @@ class Claude(unittest.TestCase):
             "against": {"text": "a", "books": [3]}, "question": "q", "next": [{"book": 4, "why": "w"}, {"book": 2, "why": "read already"}], "changed": ""}
 
     def test_category_page(self):
-        r = claude.write(self.c, "literature", self.post(self.PAGE)); b, k = self.sent[0]
+        r = llm.write(self.c, "literature", self.post(self.PAGE)); b, k = self.sent[0]
         self.assertEqual(r["threads"][0]["books"], [1]); self.assertEqual(r["threads"][0]["quote"]["text"], "我喜欢 这个人")
         self.assertIsNone(r["threads"][1]["quote"]); self.assertEqual([n["book"] for n in r["next"]], [4])
         t = b["messages"][0]["content"][0]["text"]; self.assertIn("[2] Beta", t); self.assertIn("Women", t); self.assertNotIn("Loner", t); self.assertNotIn("未读", t)
-        self.assertNotIn("sk-test", json.dumps(b)); self.assertEqual(claude.spent(self.c), 5.0)
-        self.assertRaises(ValueError, claude.write, self.c, "romance", self.post(self.PAGE)); self.assertRaises(KeyError, claude.write, self.c, "nope", self.post(self.PAGE)); self.assertEqual(len(self.sent), 1)
+        self.assertNotIn("sk-test", json.dumps(b)); self.assertEqual(llm.monthly_cost(self.c), (5.0, False))
+        self.assertRaises(ValueError, llm.write, self.c, "romance", self.post(self.PAGE)); self.assertRaises(KeyError, llm.write, self.c, "nope", self.post(self.PAGE)); self.assertEqual(len(self.sent), 1)
 
     def test_bad_answers_keep_the_old_page(self):
-        claude.write(self.c, "literature", self.post(self.PAGE))
-        for stop in ("refusal", "max_tokens", "schema_enforcement_failed"): self.assertRaises(ValueError, claude.write, self.c, "literature", self.post(dict(self.PAGE, summary="new"), stop))
-        self.assertEqual(claude.state(self.c)["readings"]["literature"]["summary"], "s")
-        with mock.patch.object(claude, "DAILY", 4): self.assertRaises(ValueError, claude.write, self.c, "literature", self.post(self.PAGE))
+        llm.write(self.c, "literature", self.post(self.PAGE))
+        for stop in ("refusal", "max_tokens", "schema_enforcement_failed"): self.assertRaises(ValueError, llm.write, self.c, "literature", self.post(dict(self.PAGE, summary="new"), stop))
+        self.assertEqual(llm.state(self.c)["readings"]["literature"]["summary"], "s")
+        with mock.patch.object(llm, "DAILY", 4): self.assertRaises(ValueError, llm.write, self.c, "literature", self.post(self.PAGE))
+
+    def test_chat_endpoint_uses_shared_reading_checks(self):
+        from io import BytesIO
+
+        settings = {"base_url": "http://localhost:11434/v1/", "model": "local-model", "api_key": False}
+
+        def reply(page, stop="stop"):
+            return BytesIO(json.dumps({"choices": [{
+                "finish_reason": stop, "message": {"content": "```json\n" + json.dumps(page) + "\n```"},
+            }]}).encode())
+
+        with mock.patch.dict(config.C, {"llm": settings}), mock.patch.object(llm, "key") as key:
+            self.assertTrue(llm.state(self.c)["ready"])
+            with mock.patch.object(urllib.request, "urlopen", return_value=reply(self.PAGE)) as urlopen:
+                r = llm.write(self.c, "literature")
+                request = urlopen.call_args.args[0]
+            key.assert_not_called()
+            self.assertEqual(request.full_url, "http://localhost:11434/v1/chat/completions")
+            self.assertIsNone(request.get_header("Authorization"))
+            body = json.loads(request.data)
+            self.assertEqual(set(body), {"model", "messages"})
+            self.assertEqual(body["model"], "local-model")
+            self.assertIn("JSON object", body["messages"][0]["content"])
+            self.assertIn("[2] Beta", body["messages"][1]["content"])
+            self.assertEqual(r["threads"][0]["books"], [1])
+            self.assertIsNone(r["threads"][1]["quote"])
+            self.assertEqual(llm.monthly_cost(self.c), (0, True))
+            bad = (reply(dict(self.PAGE, summary=42)), reply(self.PAGE, "length"))
+            for response in bad:
+                with mock.patch.object(urllib.request, "urlopen", return_value=response):
+                    with self.assertRaises(ValueError):
+                        llm.write(self.c, "literature")
+            self.assertEqual(llm.state(self.c)["readings"]["literature"]["summary"], "s")
+
+    def test_hosted_chat_key_is_scoped_to_the_endpoint(self):
+        settings = {"base_url": "https://example.com/v1", "model": "hosted-model"}
+        with mock.patch.dict(config.C, {"llm": settings}):
+            target = llm.backend()
+            self.assertNotEqual(target.keychain(), llm.LEGACY.keychain())
+            with mock.patch.object(urllib.request, "urlopen") as urlopen:
+                urlopen.return_value.__enter__.return_value.read.return_value = b"{}"
+                llm._post({}, "sk-test", target)
+            request = urlopen.call_args.args[0]
+            self.assertEqual(request.unredirected_hdrs["Authorization"], "Bearer sk-test")
+            self.assertIsNone(request.get_header("X-api-key"))
+            self.assertEqual(request.data, b"{}")
 
     def test_when_a_page_is_due(self):
         from datetime import datetime, timedelta
-        self.assertEqual(claude.due(self.c), ["literature", "explore"])
-        claude.write(self.c, "literature", self.post(self.PAGE)); self.assertEqual(claude.due(self.c), ["explore"])
-        db.update_book(self.c, 3, {"rating": 4}); now = datetime.now(); after = lambda h: claude.due(self.c, now + timedelta(hours=h))
+        self.assertEqual(llm.due(self.c), ["literature", "explore"])
+        llm.write(self.c, "literature", self.post(self.PAGE)); self.assertEqual(llm.due(self.c), ["explore"])
+        db.update_book(self.c, 3, {"rating": 4}); now = datetime.now(); after = lambda h: llm.due(self.c, now + timedelta(hours=h))
         self.assertEqual(after(0), []); self.assertEqual(after(1), ["explore"]); self.assertEqual(after(13), ["literature", "explore"])      # editing; resting; due
         self.c.execute("UPDATE books SET rating=NULL WHERE id=3"); self.assertEqual(after(13), ["explore"])                                 # nothing changed after all
         self.c.execute("INSERT INTO books(title,genre) VALUES('new file','Fiction')"); self.assertEqual(after(13), ["explore"])              # an unread book is no reason
-        claude._failed["explore"] = db.now(); self.assertEqual(after(1), []); self.assertEqual(after(13), ["explore"])
+        llm._failed["explore"] = db.now(); self.assertEqual(after(1), []); self.assertEqual(after(13), ["explore"])
 
     def test_discussion(self):
-        with mock.patch.object(claude, "start") as go:
-            i = claude.say(self.c, {"text": "为什么是甲书？", "about": "A question", "cat": "literature"})["id"]; go.assert_called_once()
-            self.assertRaises(ValueError, claude.say, self.c, {"text": "  "}); self.assertRaises(KeyError, claude.say, self.c, {"id": 999, "text": "x"})
-        self.assertRaises(ValueError, claude.answer, self.c, i, self.post({}, "refusal"))
-        self.assertEqual([t["who"] for t in claude.state(self.c)["talks"][0]["turns"]], ["claude", "you"])      # what was typed is still there
-        T = claude.answer(self.c, i, self.post({"answer": "a", "books": [1, 77], "back": "b?"})); self.assertEqual((T[-1]["text"], T[-1]["books"]), ("a\n\nb?", [1]))
+        with mock.patch.object(llm, "start") as go:
+            i = llm.say(self.c, {"text": "为什么是甲书？", "about": "A question", "cat": "literature"})["id"]; go.assert_called_once()
+            self.assertRaises(ValueError, llm.say, self.c, {"text": "  "}); self.assertRaises(KeyError, llm.say, self.c, {"id": 999, "text": "x"})
+        self.assertRaises(ValueError, llm.answer, self.c, i, self.post({}, "refusal"))
+        self.assertEqual([t["who"] for t in llm.state(self.c)["talks"][0]["turns"]], ["assistant", "you"])      # what was typed is still there
+        T = llm.answer(self.c, i, self.post({"answer": "a", "books": [1, 77], "back": "b?"})); self.assertEqual((T[-1]["text"], T[-1]["books"]), ("a\n\nb?", [1]))
         ask = self.sent[-1][0]["messages"][0]["content"][1]["text"]; self.assertIn("<full_notes>\n[1] 甲书", ask); self.assertNotIn("[2]", ask)
-        self.assertIn("为什么是甲书", claude.prompt(self.c, "literature")[0])                                          # and it feeds the next page
-        claude.drop(self.c, i); self.assertEqual(claude.state(self.c)["talks"], []); self.assertRaises(KeyError, claude.drop, self.c, i)
+        self.assertIn("为什么是甲书", llm.prompt(self.c, "literature")[0])                                          # and it feeds the next page
+        llm.drop(self.c, i); self.assertEqual(llm.state(self.c)["talks"], []); self.assertRaises(KeyError, llm.drop, self.c, i)
 
     def test_excerpt(self):
-        md = "\n".join(("> quoted %d " % i if i % 2 else "own %d " % i) + "x" * 90 for i in range(100)); e = claude.excerpt(md, 3000)
-        self.assertLess(len(e), 3200); self.assertIn("quoted 1 ", e); self.assertIn("own 2 ", e); self.assertGreaterEqual(e.count("own"), e.count("quoted")); self.assertEqual(claude.excerpt("short", 10), "short")
+        md = "\n".join(("> quoted %d " % i if i % 2 else "own %d " % i) + "x" * 90 for i in range(100)); e = llm.excerpt(md, 3000)
+        self.assertLess(len(e), 3200); self.assertIn("quoted 1 ", e); self.assertIn("own 2 ", e); self.assertGreaterEqual(e.count("own"), e.count("quoted")); self.assertEqual(llm.excerpt("short", 10), "short")
 
     def test_api_errors(self):
         def err(code, **h): return lambda *a, **k: (_ for _ in ()).throw(urllib.error.HTTPError("u", code, "m", h, __import__("io").BytesIO(b'{"error":{"message":"why"}}')))
-        for code, n, text in ((401, 1, "setup"), (400, 1, "why"), (529, 3, "why")):
-            with mock.patch.object(urllib.request, "urlopen", side_effect=err(code)) as u, mock.patch.object(claude.time, "sleep"):
-                with self.assertRaises(ValueError) as e: claude._post({}, "sk-test")
+        for code, n, text in ((401, 1, "API key"), (400, 1, "400"), (529, 3, "529")):
+            with mock.patch.object(urllib.request, "urlopen", side_effect=err(code)) as u, mock.patch.object(llm.time, "sleep"):
+                with self.assertRaises(ValueError) as e: llm._post({}, "sk-test", llm.LEGACY)
             self.assertIn(text, str(e.exception)); self.assertEqual(u.call_count, n)
 
     def test_backup(self):
         from booklib import backup
         import sqlite3
-        claude.write(self.c, "literature", self.post(self.PAGE)); self.c.execute("INSERT INTO talks(turns) VALUES('[]')"); d = Path(tempfile.mkdtemp()); backup.export(self.c, d)
+        llm.write(self.c, "literature", self.post(self.PAGE)); self.c.execute("INSERT INTO talks(turns) VALUES('[]')"); d = Path(tempfile.mkdtemp()); backup.export(self.c, d)
         n = sqlite3.connect(":memory:"); n.row_factory = sqlite3.Row; n.executescript(db.SCHEMA); backup.restore(n, d)
         for t in ("readings", "talks"): self.assertEqual([tuple(r) for r in self.c.execute("SELECT * FROM " + t)], [tuple(r) for r in n.execute("SELECT * FROM " + t)])
 
@@ -486,9 +534,10 @@ class Server(unittest.TestCase):
         self.assertEqual(self.req(p, {"status": "want"}, Content_Type="text/plain")[0], 403)
         self.assertEqual(self.req(p, {"status": "want"}, Origin="http://evil.example", **J)[0], 403)
         self.assertEqual([self.req(p + "/remove", x, **J)[0] for x in ({"x": 1}, {"sure": True}, {"back": True})], [400, 200, 200])
-        with mock.patch.object(claude, "key", lambda: None):
-            self.assertIs(json.loads(self.req("/api/claude")[1])["ready"], False)
-            self.assertEqual([self.req("/api/claude/" + a, b, **J)[0] for a, b in (("refresh", {"key": "explore"}), ("refresh", {"key": "x"}), ("say", {"text": ""}), ("drop", {"id": 9}), ("other", {"x": 1}))], [400, 404, 400, 404, 404])
+        with mock.patch.object(llm, "key", lambda target: None):
+            self.assertIs(json.loads(self.req("/api/llm")[1])["ready"], False)
+            self.assertEqual(self.req("/api/claude")[0], 200)
+            self.assertEqual([self.req("/api/llm/" + a, b, **J)[0] for a, b in (("refresh", {"key": "explore"}), ("refresh", {"key": "x"}), ("say", {"text": ""}), ("drop", {"id": 9}), ("other", {"x": 1}))], [400, 404, 400, 404, 404])
         self.assertEqual(self.req("/api/claude/say", {"text": "x"}, Origin="http://evil.example", **J)[0], 403)
         self.assertEqual(self.req("/api/shelf", Host="evil.example")[0], 403)
         self.assertEqual(self.req("/../library.db")[0], 404); self.assertEqual(self.req("/api/book/99999")[0], 404)

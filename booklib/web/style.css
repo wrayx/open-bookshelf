@@ -375,7 +375,7 @@
 .bl-turn{margin:var(--space-4) 0}
 .bl-turn>b{font-size:13px;color:var(--muted)}
 .bl-turn p{margin:var(--space-1) 0 0;font-size:15px;line-height:25px;overflow-wrap:anywhere}
-.bl-turn.claude p{font:400 17px/28px var(--font-serif)}
+.bl-turn.assistant p{font:400 17px/28px var(--font-serif)}
 .exploring .bl-tools{display:none}
 .bl-sub{margin-top:var(--space-2);margin-left:-10px}
 .bl-tools{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;margin:var(--space-4) 0 var(--space-6);padding-bottom:var(--space-3);border-bottom:1px solid var(--line)}

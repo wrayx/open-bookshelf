@@ -13,12 +13,12 @@ HERE = Path(__file__).parent
 HOME = Path(os.environ.get("BOOKLIB_HOME") or Path.home() / ".booklib").expanduser()
 FILE = HOME / "config.json"
 DEFAULTS = {
-    "reader": "the reader",      # the name Claude uses for you
+    "reader": "the reader",      # the name the model uses for you
     "sources": [],               # [{"name": "books", "path": "~/Books", "manage": false}]
     "folders": {"skip": ["_removed"], "hidden": ["_hidden"], "fanfic": ["Fan fiction"], "comics": ["Comics"]},
     "trash": None,               # where files of removed books go; by default the folder `_removed` in their own source
     "port": 8792,
-    "claude": True,              # false: never call the Claude API for this library, whatever key is stored
+    "llm": None,                 # a model connection, or false to turn readings off
     "companion": None,           # {"path": "~/reading-desk", "url": "http://localhost:8790"}; see docs/companion.md
 }
 

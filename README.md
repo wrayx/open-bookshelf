@@ -3,7 +3,7 @@
 A bookshelf for the ebooks you already have. Point it at a folder; it groups the files into books, keeps your reading records, and
 serves a shelf on your own computer.
 
-**It puts words to how you read.** Most trackers count your books. With the optional LLM analysis, Claude reads what you wrote about them and shows you the pattern, and the contradiction, that you could feel but not name.
+**It puts words to how you read.** Most trackers count your books. With optional LLM analysis, a model you choose reads what you wrote about them and looks for patterns and contradictions.
 
 ![The shelf](docs/images/shelf.jpg)
 
@@ -24,10 +24,10 @@ These are interpretations, not statistics. Quotations and books are checked by t
 - **Your folders, as they are.** EPUB, MOBI and AZW3 files, a calibre library included. Several files of one book become one entry. Files are only read unless you say otherwise.
 - **Chinese, Japanese and English together.** Simplified and traditional titles match, and an author found as 卡夫卡 or Franz Kafka is one person.
 - **Records that stay honest.** Status, rating, comment and finish date. A date can be a year or a month, and an unknown one stays empty.
-- **Readings by Claude** (optional). Each category opens with a pattern, the evidence and the book that breaks it. Quotations that are not in your records word for word are dropped.
+- **Readings by a model of your choice** (optional). Each category opens with a pattern, the evidence and the book that breaks it. The shelf checks quotations against your records.
 - **Send to Kindle** (optional). A copy is checked and repaired first; the original is not touched.
 
-No account and no telemetry, and nothing to install beyond Python. It uses the network only for the optional parts: Claude, Kindle and looking up a cover.
+The shelf itself needs no account and has no telemetry. Hosted model readings, Kindle delivery and cover lookup are optional.
 
 ## Try it
 Needs macOS (it uses the built-in `sips` and keychain) and Python 3.9 or later, which comes with Apple's command line tools.
@@ -76,24 +76,47 @@ Nothing personal goes into this folder. Your library lives in `~/.booklib`, or w
   "categories": [{"id": "cooking", "label": "Cooking", "color": "lives", "genres": ["Recipes"]}],
   "genre_names": {"菜谱": "Recipes"},
   "port": 8792,
-  "claude": true
+  "llm": false
 }
 ```
 
 - `folders` are folder names. `skip` is never looked into; a book in `hidden` stays off the shelf but keeps its record; `fanfic` and `comics` have a place of their own, outside the counts.
 - `categories` replaces the [built-in list](booklib/categories.json). `color` borrows the colour of a built-in category.
 
-## Claude
-```bash
-./bl claude-setup
+## Model readings
+
+Choose a hosted or local chat model. A larger, instruction-following model with a long context window is recommended, especially for Explore, which reads across the whole library. The model needs enough context for your notes and must be able to return JSON. Models served through an OpenAI-compatible Chat Completions API use the same setup. Native Claude is also supported.
+
+Add an `llm` object to your library's `config.json`. Use a model ID from your provider or the exact name of a model installed locally.
+
+| Service | `llm.base_url` |
+|---|---|
+| [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create/) | `https://api.openai.com/v1` |
+| [Gemini](https://ai.google.dev/gemini-api/docs/openai) | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| [Local Ollama](https://docs.ollama.com/api/openai-chat-completions) | `http://localhost:11434/v1` |
+| Other compatible server | Its API base URL, without `/chat/completions` |
+
+For example, with an Ollama model installed and running locally:
+
+```json
+{
+  "llm": {"model": "gpt-oss:20b", "base_url": "http://localhost:11434/v1", "api_key": false}
+}
 ```
 
-Asks for an API key from the [Claude Console](https://platform.claude.com/) and keeps it in the macOS keychain. **It costs money per page written**; the Explore page shows this month's total.
+For servers that need authentication, omit `"api_key": false` and run:
 
-- **Sent to the API:** titles, authors, status, ratings, dates, comments, notes and your discussions. Never files, file paths or mail addresses.
-- **When:** after your records changed and you have stopped editing, at most every 12 hours per category and every 3 days for Explore. Also when you press "Read again" or ask something. 40 calls a day at most.
+```bash
+./bl llm-setup
+```
+
+This stores the endpoint's API key in the macOS keychain. Restart `./bl serve` after changing `config.json`. For the native Claude API, use `"llm": {"api": "anthropic", "model": "YOUR_CLAUDE_MODEL_ID"}`. Existing Claude setups keep working with their saved key if you leave `llm` unset.
+
+- **Sent to the configured endpoint:** titles, authors, status, ratings, dates, comments, notes and your discussions. Never files, file paths or mail addresses.
+- **When:** after your records changed and you have stopped editing, at most every 12 hours per category and every 3 days for Explore. Also when you press "Read again" or ask something. The shelf allows 40 generation requests per day, including discussions.
+- **Cost:** hosted models may charge per request. Explore shows costs it can estimate. Check your provider for the full amount.
 - **Checked:** quotations against your records, and books against your shelf. The prose is not checked and can be wrong.
-- `./bl claude explore --dry` prints what would be sent and sends nothing. `"claude": false` turns it off for a library.
+- `./bl llm explore --dry` prints the prompt and output schema without contacting a model. Set `"llm": false` to turn readings off for a library.
 
 ![Explore](docs/images/explore.jpg)
 

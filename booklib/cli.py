@@ -21,8 +21,8 @@ def main():
     p = s.add_parser("sent", help="log a send made outside bl"); p.add_argument("id", type=int); p.add_argument("result", nargs="?", default="sent")
     p = s.add_parser("send", help="prepare and mail over SMTP (needs `bl kindle-setup`)"); p.add_argument("query"); p.add_argument("--file", type=int)
     s.add_parser("kindle-setup", help="store the Gmail app password in the macOS keychain")
-    s.add_parser("claude-setup", help="store the Claude Console API key in the macOS keychain")
-    p = s.add_parser("claude", help="write one page now: a category id, or explore"); p.add_argument("page"); p.add_argument("--dry", action="store_true", help="print what would be sent; sends nothing")
+    s.add_parser("llm-setup", aliases=["claude-setup"], help="store a model API key in the macOS keychain")
+    p = s.add_parser("llm", aliases=["claude"], help="write one page now: a category id, or explore"); p.add_argument("page"); p.add_argument("--dry", action="store_true", help="print the prompt and output schema without calling the model")
     p = s.add_parser("review", help="finished books of a period, as JSON"); p.add_argument("--since"); p.add_argument("--until")
     s.add_parser("todo", help="duplicates, problems and records to confirm")
     p = s.add_parser("cover", help="set one cover on the shelf and in the EPUB: bl cover ID AMAZON-LINK|ISBN|IMAGE"); p.add_argument("id", type=int); p.add_argument("source")
@@ -43,14 +43,14 @@ def main():
         except ValueError as e: sys.exit("bl: %s" % e)
         return print("Next: ./bl scan, then ./bl serve")
     if a.cmd == "demo":
-        # its own process, so that nothing of your library is loaded; without a key it never calls the API
+        # Its own library, with model calls disabled.
         home = db.config.HERE.parent / "demo/library"; env = {k: v for k, v in os.environ.items() if k != "BOOKLIB_DATA"}
         subprocess.run([sys.executable, str(home.parent / "make.py"), str(home)], check=True, env=env)
         if a.no_serve: return
         try: return subprocess.call([sys.executable, sys.argv[0], "serve", "--port", str(a.port)], env=dict(env, BOOKLIB_HOME=str(home)))
         except KeyboardInterrupt: return
     c = db.connect()
-    from . import claude, desk, kindle, records
+    from . import llm, desk, kindle, records
     try:
         if a.cmd == "scan":
             from .scan import scan
@@ -71,13 +71,14 @@ def main():
         elif a.cmd == "sent": kindle.log(c, a.id, None, "by hand", [], a.result)
         elif a.cmd == "send": out(kindle.send(c, kindle.pick(c, a.query), a.file))
         elif a.cmd == "kindle-setup": kindle.setup()
-        elif a.cmd == "claude-setup": claude.setup()
-        elif a.cmd == "claude":
-            claude.tables(c)
+        elif a.cmd in ("llm-setup", "claude-setup"): llm.setup(legacy=a.cmd == "claude-setup")
+        elif a.cmd in ("llm", "claude"):
+            llm.tables(c)
             if a.dry:
-                p = claude.prompt(c, a.page)
-                print("\n\n".join((claude.told(claude.SYSTEM),) + p[:2]) if p else "too few books read here")
-            else: out(claude.write(c, a.page))
+                p = llm.prompt(c, a.page)
+                schema = llm.SCHEMA["explore" if a.page == "explore" else "category"]
+                print("\n\n".join((llm.told(llm.SYSTEM),) + p[:2] + (llm.json_instruction(schema),)) if p else "too few books read here")
+            else: out(llm.write(c, a.page))
         elif a.cmd == "review": out(records.review(c, a.since, a.until))
         elif a.cmd in ("export", "restore"):
             from . import backup

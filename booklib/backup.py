@@ -1,6 +1,6 @@
 """Reading records as text in `records/` of the library folder, for a private git repository. Never file paths, the Kindle address or anything from a book."""
 import json
-from . import claude, db, records
+from . import llm, db, records
 
 DIR = db.HOME / "records"
 
@@ -13,7 +13,7 @@ def _write(p, rows):
 
 def export(c, d=None):
     d = d or DIR
-    claude.tables(c)
+    llm.tables(c)
     (d / "notes").mkdir(parents=True, exist_ok=True)
     books = []
     for b in c.execute("SELECT * FROM books ORDER BY id").fetchall():
@@ -40,7 +40,7 @@ def restore(c, d=None):
     """Into an empty library only. Run `bl scan` afterwards to link the files on this computer."""
     d = d or DIR
     if c.execute("SELECT count(*) FROM books").fetchone()[0]: raise ValueError("the library is not empty; restore only fills an empty one")
-    claude.tables(c)
+    llm.tables(c)
     rows = lambda n: [json.loads(x) for x in (d / n).read_text(encoding="utf-8").split("\n") if x]
 
     def put(table, r):
