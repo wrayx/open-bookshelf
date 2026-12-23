@@ -1,0 +1,21 @@
+# A library never belongs in this repository. It lives in its own folder (BOOKLIB_HOME, ~/.booklib by default).
+/demo/library/
+/data/
+/records/
+/config.json
+/authors.json
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
+*.epub
+*.mobi
+*.azw
+*.azw3
+*.kfx
+*.pdf
+*.m4b
+*.m4a
+*.mp3
+*.db
+*.db-*
