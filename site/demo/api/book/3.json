@@ -1,0 +1,41 @@
+{
+ "id": 3,
+ "title": "Frankenstein",
+ "author": "Mary Shelley",
+ "lang": "en",
+ "genre": "Horror, Sci-fi",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 8.5,
+ "finished_on": "2026-10-30",
+ "finished_src": "user",
+ "comment": "The creature argues better than his maker. I wanted someone to answer him.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "9efd399a4c5b35c1cf10328a",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 3,
+ "files": [
+  {
+   "id": 3,
+   "name": "franken.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 106584,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 3,
+ "sends": [],
+ "notes_md": ""
+}

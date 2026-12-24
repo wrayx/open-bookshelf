@@ -1,0 +1,41 @@
+{
+ "id": 19,
+ "title": "The Yellow Wallpaper",
+ "author": "Charlotte Perkins Gilman",
+ "lang": "en",
+ "genre": "Short Stories, Horror",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 9.0,
+ "finished_on": "2026-08-21",
+ "finished_src": "user",
+ "comment": "Everyone around her is kind, and nobody listens. The kindness is the horror.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "c876222c05f42ad38e496ed5",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 3,
+ "files": [
+  {
+   "id": 19,
+   "name": "sherl.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 328071,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 19,
+ "sends": [],
+ "notes_md": ""
+}

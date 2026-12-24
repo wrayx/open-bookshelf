@@ -1,0 +1,41 @@
+{
+ "id": 1,
+ "title": "Alice's Adventures in Wonderland",
+ "author": "Lewis Carroll",
+ "lang": "en",
+ "genre": "Fantasy",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 7.5,
+ "finished_on": "2025-07",
+ "finished_src": "user",
+ "comment": "She is polite to everyone and it gets her nowhere.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "89de10f88b9cec9f071525cf",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 2,
+ "files": [
+  {
+   "id": 1,
+   "name": "alice.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 146968,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 1,
+ "sends": [],
+ "notes_md": ""
+}

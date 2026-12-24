@@ -1,0 +1,41 @@
+{
+ "id": 13,
+ "title": "呐喊",
+ "author": "鲁迅",
+ "lang": "zh",
+ "genre": "Short Stories, Classics",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 9.0,
+ "finished_on": "2026-07-03",
+ "finished_src": "user",
+ "comment": "孔乙己最难受的不是穷，是满屋子的人都在笑。",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "e957a36511e26a9b4f801b7d",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 3,
+ "files": [
+  {
+   "id": 13,
+   "name": "nahan.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 73724,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 13,
+ "sends": [],
+ "notes_md": ""
+}

@@ -1,0 +1,41 @@
+{
+ "id": 22,
+ "title": "Walden",
+ "author": "Henry David Thoreau",
+ "lang": "en",
+ "genre": "Essays, Philosophy",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "dropped",
+ "rating": 4.0,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": "He keeps telling me how little he needs. I kept thinking about who did the laundry.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "e22c36316c8d57083178a71f",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 2,
+ "files": [
+  {
+   "id": 22,
+   "name": "walden.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 103582,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 22,
+ "sends": [],
+ "notes_md": ""
+}

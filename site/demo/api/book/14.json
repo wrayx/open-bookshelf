@@ -1,0 +1,41 @@
+{
+ "id": 14,
+ "title": "吾輩は猫である",
+ "author": "夏目漱石",
+ "lang": "ja",
+ "genre": "Fiction, Classics",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "reading",
+ "rating": null,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "620e2ee0c965d3f4b64ec709",
+ "cover_src": null,
+ "progress": "23% 第三章",
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 14,
+   "name": "neko.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 133160,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 14,
+ "sends": [],
+ "notes_md": ""
+}

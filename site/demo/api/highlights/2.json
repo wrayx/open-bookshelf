@@ -1,0 +1,50 @@
+[
+ {
+  "id": 22,
+  "book_id": 2,
+  "src": "kindle",
+  "text": "I have often been utterly astonished, since I came to the north, to find persons who could speak of the singing, among slaves, as evidence of their contentment and happiness.",
+  "note": null,
+  "color": "yellow",
+  "chapter": "Chapter 2",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ },
+ {
+  "id": 23,
+  "book_id": 2,
+  "src": "kindle",
+  "text": "You have seen how a man was made a slave; you shall see how a slave was made a man.",
+  "note": null,
+  "color": "blue",
+  "chapter": "Chapter 10",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ },
+ {
+  "id": 24,
+  "book_id": 2,
+  "src": "kindle",
+  "text": "I would keep the merciless slaveholder profoundly ignorant of the means of flight adopted by the slave.",
+  "note": "So the gap is not modesty. It protects whoever leaves next.",
+  "color": "blue",
+  "chapter": "Chapter 11",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 2.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ }
+]

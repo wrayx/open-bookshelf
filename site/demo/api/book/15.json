@@ -1,0 +1,41 @@
+{
+ "id": 15,
+ "title": "On the Origin of Species",
+ "author": "Charles Darwin",
+ "lang": "en",
+ "genre": "Science",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "want",
+ "rating": null,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "83ad7f9ff604e0b766de939b",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 15,
+   "name": "origin.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 130899,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 15,
+ "sends": [],
+ "notes_md": ""
+}

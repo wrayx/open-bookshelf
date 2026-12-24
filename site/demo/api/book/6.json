@@ -1,0 +1,41 @@
+{
+ "id": 6,
+ "title": "红楼梦",
+ "author": "曹雪芹",
+ "lang": "zh",
+ "genre": "Classics, Family",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "reading",
+ "rating": null,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "127266ad3193096baed42077",
+ "cover_src": null,
+ "progress": "12% 第十五回",
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 6,
+   "name": "honglou.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 326328,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 6,
+ "sends": [],
+ "notes_md": ""
+}

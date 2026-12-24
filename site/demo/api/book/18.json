@@ -1,0 +1,41 @@
+{
+ "id": 18,
+ "title": "Mrs Dalloway",
+ "author": "Virginia Woolf",
+ "lang": "en",
+ "genre": "Fiction, Classics",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 9.0,
+ "finished_on": "2026-05-19",
+ "finished_src": "user",
+ "comment": "One day, one party, and everything she decided not to say.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "ff8b36de3ee4c63163231ccc",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 3,
+ "files": [
+  {
+   "id": 18,
+   "name": "room.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 107525,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 18,
+ "sends": [],
+ "notes_md": ""
+}

@@ -1,0 +1,41 @@
+{
+ "id": 7,
+ "title": "こころ",
+ "author": "夏目漱石",
+ "lang": "ja",
+ "genre": "Fiction, Classics",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 9.5,
+ "finished_on": "2026-09-12",
+ "finished_src": "user",
+ "comment": "The letter arrives too late to be answered. 先生 only tells the truth when nobody can reply.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "a4d71bb729c417be9cf2b08f",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 5,
+ "files": [
+  {
+   "id": 7,
+   "name": "kokoro.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 91600,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 7,
+ "sends": [],
+ "notes_md": "Read in two sittings. The first half is a young man watching; the second half is a letter that makes the watching look foolish.\n\nI keep wondering whether 先生 would have written it to someone who could knock on his door."
+}

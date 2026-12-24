@@ -17,7 +17,7 @@
 <body>
 <header class="bar"><div class="wrap top">
   <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 10v12M15 10v12M19 13v9M22.2 13.2l1.9 8.4" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/></svg><span>Open <em>Bookshelf</em></span></a>
-  <nav aria-label="Page"><a href="#words">Readings</a><a href="#privacy">Privacy</a><a href="#start">Get started</a><a href="https://github.com/wrayx/open-bookshelf">GitHub</a></nav>
+  <nav aria-label="Page"><a href="demo/">Demo</a><a href="#words">Readings</a><a href="#privacy">Privacy</a><a href="#start">Get started</a><a href="https://github.com/wrayx/open-bookshelf">GitHub</a></nav>
 </div></header>
 
 <main>
@@ -26,11 +26,24 @@
     <p class="crumb"><a href="https://wrayx.uk/">Wray</a> / Open Bookshelf</p>
     <h1>A bookshelf that <em>reads&nbsp;you&nbsp;back</em></h1>
     <p class="lead">Point it at a folder of ebooks and it becomes a shelf on your own computer. With a model of your choice, it reads what you wrote about your books and looks for patterns and contradictions.</p>
-    <p class="acts"><a class="btn main" href="#start">Get started</a><a class="btn" href="https://github.com/wrayx/open-bookshelf">View the source</a></p>
+    <p class="acts"><a class="btn main" href="demo/">Try the demo</a><a class="btn" href="https://github.com/wrayx/open-bookshelf">View the source</a></p>
   </div>
   <div class="row" aria-hidden="true">
     <img src="img/cover-moby.jpg" width="320" height="480" alt=""><img src="img/cover-kokoro.jpg" width="320" height="480" alt=""><img src="img/cover-meditations.jpg" width="320" height="480" alt=""><img src="img/cover-frankenstein.jpg" width="320" height="480" alt=""><img src="img/cover-wallpaper.jpg" width="320" height="480" alt=""><img src="img/cover-nahan.jpg" width="320" height="480" alt=""><img src="img/cover-douglass.jpg" width="320" height="480" alt=""><img src="img/cover-neko.jpg" width="320" height="480" alt=""><img src="img/cover-moonstone.jpg" width="320" height="480" alt=""><img src="img/cover-dalloway.jpg" width="320" height="480" alt="">
   </div>
+</section>
+
+<section class="wrap" id="look">
+  <h2>Look around first</h2>
+  <p class="intro">The demo is the real page, with 26 public-domain titles and an invented reader. Search, filter and open anything. The buttons that save, import or send are there too, but switched off.</p>
+  <a class="pic" href="demo/" aria-label="Open the demo"><picture><source srcset="img/shelf-dark.jpg" media="(prefers-color-scheme: dark)"><img src="img/shelf.jpg" width="2000" height="1343" alt="The demo library: covers in rows, with categories, status and language in the side bar."></picture></a>
+  <ul class="places">
+    <li><a href="demo/#home=explore">Explore</a><p>Patterns across the whole shelf, books compared in pairs, and what does not fit.</p></li>
+    <li><a href="demo/#cat=mystery">One category</a><p>A reading of the crime and mystery shelf, above the books it is about.</p></li>
+    <li><a href="demo/#home=highlights">Notes and quotes</a><p>What the reader wrote about each book, with the passages they marked in it.</p></li>
+    <li><a href="demo/#view=board">The board</a><p>Want to read, reading and finished, side by side.</p></li>
+  </ul>
+  <p class="note">The readings in the demo are samples typed by hand, not written by a model. The two below are real.</p>
 </section>
 
 <section class="wrap" id="words">
@@ -45,7 +58,7 @@
 
 <section class="wrap" id="finding">
   <h2>How a reading is made and checked</h2>
-  <p class="intro">The model works from text: comments, notes and copied passages, with ratings and dates beside them. It has to commit to a claim and name the books behind it. This example uses the demo library.</p>
+  <p class="intro">The model works from text: your notes and the passages you copied, with ratings and dates beside them. It has to commit to a claim and name the books behind it. This example uses the demo library.</p>
   <div class="flow">
     <div class="step">
       <h3>What you wrote</h3>
@@ -66,24 +79,15 @@
   <p class="note">The check covers quotations, and whether each book is on your shelf. The reading itself is an opinion and can be wrong. Every page also names the book that does not fit, and you can argue back.</p>
 </section>
 
-<section class="wrap shot">
-  <picture><source srcset="img/explore-dark.jpg" media="(prefers-color-scheme: dark)"><img src="img/explore.jpg" width="2000" height="1344" loading="lazy" alt="The Explore page: three patterns, each with a quotation and the covers of the books it rests on, then two books compared."></picture>
-  <p class="caption">Explore looks across the whole library. This is the demo that comes with the program: the reader is invented, and the text in this screenshot was typed as a sample, not written by the model.</p>
-</section>
-
-<section class="wrap">
-  <h2>A good shelf first</h2>
+<section class="wrap" id="more">
+  <h2>What the demo can't show</h2>
   <p class="intro">The shelf works offline without an account or a model. Readings are optional and can use a hosted model or one running on your computer.</p>
-  <div class="two">
-    <dl class="facts">
-      <dt>Your folders stay as they are</dt><dd>EPUB, MOBI, AZW3 and calibre libraries. Several files of one book become one entry. Files are only read, unless you allow a folder to be managed.</dd>
-      <dt>Chinese, Japanese and English together</dt><dd>Simplified and traditional titles match, and <span lang="zh">卡夫卡</span> and Franz Kafka are one author.</dd>
-      <dt>No invented dates</dt><dd>A finish date can be a day, a month or a year. An unknown one stays empty.</dd>
-      <dt>Send to Kindle</dt><dd>A copy is checked and repaired before it is mailed. The original is not touched.</dd>
-    </dl>
-    <picture><source srcset="img/board-dark.jpg" media="(prefers-color-scheme: dark)"><img src="img/board.jpg" width="2000" height="1344" loading="lazy" alt="The board view with three columns: want to read, reading and finished."></picture>
-  </div>
-  <picture><source srcset="img/shelf-dark.jpg" media="(prefers-color-scheme: dark)"><img class="full" src="img/shelf.jpg" width="2000" height="1344" loading="lazy" alt="The gallery view: covers in rows, with categories, status and language in the side bar."></picture>
+  <dl class="facts">
+    <div><dt>Your folders stay as they are</dt><dd>EPUB, MOBI, AZW3 and calibre libraries. Several files of one book become one entry. Files are only read, unless you allow a folder to be managed.</dd></div>
+    <div><dt>Chinese, Japanese and English together</dt><dd>Simplified and traditional titles match, and <span lang="zh">卡夫卡</span> and Franz Kafka are one author.</dd></div>
+    <div><dt>Quotes from the Kindle app</dt><dd>Export the notebook of a book and import the file. Importing again adds only what is new.</dd></div>
+    <div><dt>Send to Kindle</dt><dd>A copy is checked and repaired before it is mailed. The original is not touched.</dd></div>
+  </dl>
 </section>
 
 <section class="wrap" id="privacy">
@@ -92,7 +96,7 @@
   <div class="scroll"><table>
     <thead><tr><th scope="col">If you use</th><th scope="col">This is sent</th><th scope="col">This never is</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Model readings</th><td data-h="Sent">Titles, authors, status, ratings, dates, comments, notes and discussions, to the model endpoint you choose</td><td data-h="Never sent">Book files, file paths, mail addresses</td></tr>
+      <tr><th scope="row">Model readings</th><td data-h="Sent">Titles, authors, status, ratings, dates, notes, quotes and discussions, to the model endpoint you choose</td><td data-h="Never sent">Book files, file paths, mail addresses</td></tr>
       <tr><th scope="row">Send to Kindle</th><td data-h="Sent">The book you chose, through your Gmail to your Kindle</td><td data-h="Never sent">Your reading records</td></tr>
       <tr><th scope="row">Cover lookup</th><td data-h="Sent">The link or ISBN you pasted, to the site it names or to Amazon</td><td data-h="Never sent">The rest of your library</td></tr>
     </tbody>
@@ -103,10 +107,10 @@
 <section class="wrap" id="start">
   <h2>Get started</h2>
   <p class="intro">You need a Mac and Python 3.9 or later. There are no packages to install.</p>
-  <div class="two even">
-    <div><h3>Look around with the demo</h3><pre tabindex="0"><code>git clone https://github.com/wrayx/open-bookshelf.git
+  <div class="two">
+    <div><h3>The demo, with every button on</h3><pre tabindex="0"><code>git clone https://github.com/wrayx/open-bookshelf.git
 cd open-bookshelf
-./bl demo</code></pre><p>It opens a library of 26 public-domain titles. No key needed.</p></div>
+./bl demo</code></pre><p>The same library on your own computer, where you can change things. No key needed.</p></div>
     <div><h3>Then use your own books</h3><pre tabindex="0"><code>./bl init ~/Books
 ./bl scan
 ./bl serve</code></pre><p>Your library is kept in <code>~/.booklib</code>, apart from the code.</p></div>
@@ -114,13 +118,6 @@ cd open-bookshelf
   </div>
 </section>
 
-<section class="wrap" id="design">
-  <h2>Covers carry the colour</h2>
-  <p class="intro">The interface is neutral, so eight hues can mean one thing only: the category. A book without a cover gets a cloth one in its category's colour. The tokens and components are <a href="https://github.com/wrayx/open-bookshelf/blob/main/docs/design.md">written down</a> with the code.</p>
-  <ul class="cloths">
-    <li class="c1">Literature</li><li class="c2">Crime &amp; mystery</li><li class="c3">Sci-fi &amp; fantasy</li><li class="c4">Love &amp; family</li><li class="c5">Web fiction</li><li class="c6">Ideas</li><li class="c7">Life &amp; history</li><li class="c8">Comics</li>
-  </ul>
-</section>
 </main>
 
 <footer>

@@ -1,0 +1,41 @@
+{
+ "id": 12,
+ "title": "The Moonstone",
+ "author": "Wilkie Collins",
+ "lang": "en",
+ "genre": "Detective, Mystery",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 7.5,
+ "finished_on": "2026-06",
+ "finished_src": "user",
+ "comment": "Everyone tells the story and nobody notices themselves in it.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "310a99b7a33f842ab67a40a5",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 1,
+ "files": [
+  {
+   "id": 12,
+   "name": "moon.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 130423,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 12,
+ "sends": [],
+ "notes_md": ""
+}

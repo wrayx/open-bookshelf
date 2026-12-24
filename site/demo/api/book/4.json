@@ -1,0 +1,41 @@
+{
+ "id": 4,
+ "title": "銀河鉄道の夜",
+ "author": "宮沢賢治",
+ "lang": "ja",
+ "genre": "Fantasy, Classics",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "want",
+ "rating": null,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "2f4519c6deb206f7609e08c9",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 4,
+   "name": "ginga.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 149889,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 4,
+ "sends": [],
+ "notes_md": ""
+}

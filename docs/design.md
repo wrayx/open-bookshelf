@@ -20,7 +20,7 @@ The shelf should feel like a quiet room with good light: the covers carry the co
 | Category | `--cat-<id>-mark` `-tint` `-ink` `-cover` | mark: spine; tint and ink: tag, tile; cover: cloth |
 | Space | `--space-1` … `--space-12` | 4 px steps |
 | Radius | `--radius-spine` 2, `-cover` 4, `-control` 7, `-dialog` 12, `-pill` | Grows with the size of the thing |
-| Type | `--font-serif` `--font-sans`, and `-ja` for Japanese | CJK faces follow the `lang` of the element |
+| Type | `--font-serif` `--font-sans`, and `-ja` for Japanese | Noto Serif and Noto Sans, served by the shelf; CJK faces follow the `lang` of the element |
 
 ## Components
 | Component | Use |
@@ -31,6 +31,8 @@ The shelf should feel like a quiet room with good light: the covers carry the co
 | `ShelfTile` `GenreChips` `FilterToken` | Category tile, genres inside it, a filter that can be taken off |
 | `StatusLabel` `GenreTag` `Rating` `Progress` | Small facts about a book |
 | `BookDetail` `ConfirmDialog` `ContextMenu` `Toast` | Edit; ask; right-click; say what happened, with Undo |
+| `BookNotes` `NoteList` `HighlightList` `Highlight` | The page of one book: its notes, then its quotes by chapter. A thin bar beside a quote is its mark: green Liked, red Stuck |
+| `Writer` `ImportHighlights` | Write in place, with Save and Cancel; choose exported files and say what became of each |
 | `CategoryReading` `Pattern` `Question` `Discussion` `Composer` | Model readings with claims, evidence, excerpts and books |
 
 Each is a function that returns an element: `Booklib.BookCard({book, onopen})`. There is no framework, and the content security policy allows no inline style or script; widths are set through `element.style`.
@@ -39,4 +41,5 @@ Each is a function that returns an element: `Booklib.BookCard({book, onopen})`. 
 - The page adapts to its container, not the window: under 760 px the side bar becomes a menu.
 - Controls are at least 28 px high, focus is always visible, menus and dialogs work from the keyboard.
 - Motion is limited to a small lift on covers and goes away with `prefers-reduced-motion`.
-- Titles, authors and comments carry the language of the book, so that Chinese and Japanese get their own letterforms.
+- Titles, authors, notes and quotes carry the language of the book, so that Chinese and Japanese get their own letterforms.
+- In a read-only copy (`readOnly` in `settings.js`) every control stays in its place. What would change or send something is grey and disabled; what is written stays as easy to read as before. Pass a new control of that kind through `lock`.

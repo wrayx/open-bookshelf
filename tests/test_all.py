@@ -1,10 +1,10 @@
-import json, os, sys, tempfile, threading, unittest, urllib.error, urllib.request, zipfile
+import json, os, re, sys, tempfile, threading, unittest, urllib.error, urllib.request, zipfile
 from unittest import mock
 from pathlib import Path
 
 TMP = tempfile.mkdtemp(); os.environ["BOOKLIB_HOME"] = TMP; os.environ.pop("BOOKLIB_DATA", None)      # never the library of whoever runs the tests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from booklib import llm, config, cover, db, desk, epub, kindle, names, records, scan, serve  # noqa: E402
+from booklib import config, cover, db, desk, epub, highlights, kindle, llm, names, records, scan, serve  # noqa: E402
 
 ZH = "天地玄黄宇宙洪荒日月盈昃辰宿列张" * 200
 
@@ -156,7 +156,7 @@ class Epub(unittest.TestCase):
 class Library(unittest.TestCase):
     def setUp(self):
         self.c = db.connect()
-        for t in ("books", "files", "sends", "history", "forgotten", "known"): self.c.execute("DELETE FROM " + t)
+        for t in ("books", "files", "sends", "history", "forgotten", "known", "highlights"): self.c.execute("DELETE FROM " + t)
         self.c.execute(records.NOTES); self.c.execute("DELETE FROM notes"); self.c.commit()
         self.d = Path(tempfile.mkdtemp())
 
@@ -336,6 +336,128 @@ class Library(unittest.TestCase):
         self.assertFalse(kindle.prepare(self.c, kindle.pick(self.c, "坏"))["ok"])
 
 
+class Highlights(unittest.TestCase):
+    HL, NOTE, MARK = 'ハイライト(<span class="annotation_yellow">イエロー</span>) - %s', "メモ - %s", 'ブックマーク(<span class="annotation_blue">青</span>) - %s'
+
+    def setUp(self):
+        config.C["reader"] = "the reader"
+        self.c = db.connect(); llm.tables(self.c); self.addCleanup(self.c.close)
+        for t in ("books", "files", "notes", "highlights", "forgotten"): self.c.execute("DELETE FROM " + t)
+        for i, t, a in ((1, "Stoner", "John Williams"), (2, "Disgrace", "J. M. Coetzee"), (3, "Emma", "Jane Austen"), (4, "Emma", "Jane Austen")): self.c.execute("INSERT INTO books(id,title,author,status) VALUES(?,?,?,'finished')", (i, t, a))
+        self.c.commit()
+
+    def file(self, *rows, title="Stoner: A Novel (Vintage Classics) (English Edition)", author="Williams, John"):
+        """rows: a chapter name, or (heading, text or None)"""
+        d = lambda k, t: '<div class="%s">\n    %s\n</div>' % (k, t)
+        return "<html><head><style>.noteText {}</style></head><body><div class='bodyContainer'>" + d("bookTitle", title) + d("authors", author) + d("citation", "") + "<hr />" + "".join(
+            d("sectionHeading", r) if isinstance(r, str) else d("noteHeading", r[0]) + (d("noteText", r[1]) if r[1] else "") for r in rows) + "</div></body></html>"
+
+    def test_parse(self):
+        x = highlights.parse(self.file("Chapter 1", (self.HL % "ページ4 ·位置1,047", "One &amp; two<br/>three"), (self.NOTE % "ページ4 ·位置1047", "my note"), (self.MARK % "ページ5 ·位置1060", None), (self.NOTE % "ページ90 ·位置2000", "alone"),
+                                       "Book Two", ('Highlight(<span class="annotation_pink">Pink</span>) - Chapter 4 > Page xv · Location 3000', "x - y")))
+        a, b, d = x["items"]; self.assertEqual((x["bookmarks"], len(x["items"])), (1, 3))
+        self.assertEqual(a, dict(text="One & two\nthree", note="my note", color="yellow", chapter="Chapter 1", page="4", loc=1047))
+        self.assertEqual((b["text"], b["note"], b["loc"]), (None, "alone", 2000)); self.assertEqual((d["chapter"], d["page"], d["color"], d["text"]), ("Book Two · Chapter 4", "xv", "pink", "x - y"))
+        self.assertIsNone(highlights.parse(self.file((self.HL % "位置12", "t")))["items"][0]["page"]); self.assertRaises(ValueError, highlights.parse, "<p>hello</p>")
+
+    def test_import_again(self):
+        P = lambda *r: {k: v for k, v in highlights.put(self.c, self.file("C", *r)).items() if k in ("added", "changed", "same", "total")}
+        one, two = (self.HL % "Page 1 · Location 10", "The first passage here."), (self.HL % "Page 9 · Location 200", "The second passage here.")
+        self.assertEqual(P(one, (self.NOTE % "Page 1 · Location 10", "mine")), dict(added=1, changed=0, same=0, total=1)); self.assertEqual(P(one, two), dict(added=1, changed=0, same=1, total=2))
+        self.assertEqual(highlights.of(self.c, 1)[0]["note"], "mine")                                                  # a later export without the note does not lose it
+        self.assertEqual(P((one[0], one[1] + " And more.")), dict(added=0, changed=1, same=0, total=2))                 # made longer on the Kindle
+        self.assertEqual(P((self.HL % "Page 99 · Location 3000", one[1])), dict(added=1, changed=0, same=0, total=3))    # the same words elsewhere
+
+    def test_which_book(self):
+        f = lambda **k: self.file((self.HL % "Page 1 · Location 10", "A passage."), **k)
+        for k in (dict(title="Emma", author="Austen, Jane"), dict(title="Unknown", author="Nobody, A")):
+            r = highlights.put(self.c, f(**k)); self.assertIsNone(r["book"]); self.assertEqual([x["id"] for x in r["choose"]], [3, 4] if k["title"] == "Emma" else [])
+        self.assertEqual([x["id"] for x in highlights.put(self.c, f(), 2)["choose"]], [1, 2]); self.assertEqual(self.c.execute("SELECT count(*) FROM highlights").fetchone()[0], 0)
+        self.assertEqual(highlights.put(self.c, f(), 2, sure=True)["book"]["id"], 2); self.assertEqual(highlights.put(self.c, f(title="Unknown"), 3)["book"]["id"], 3); self.assertRaises(KeyError, highlights.put, self.c, f(), 99, True)
+
+    def test_kept_moved_and_removed_with_the_book(self):
+        from booklib import backup
+        import sqlite3
+        highlights.put(self.c, self.file((self.HL % "Page 1 · Location 10", "A passage."))); d = Path(tempfile.mkdtemp()); backup.export(self.c, d)
+        n = sqlite3.connect(":memory:"); n.row_factory = sqlite3.Row; n.executescript(db.SCHEMA); backup.restore(n, d); self.assertEqual(highlights.of(n, 1), highlights.of(self.c, 1))
+        self.c.execute("UPDATE books SET status=NULL WHERE id=1"); self.assertRaises(ValueError, records.remove, self.c, 1)
+        records.merge(self.c, 2, 1); self.assertEqual(len(highlights.of(self.c, 2)), 1); records.forget(self.c, [2]); self.assertEqual(highlights.of(self.c, 2), [])
+
+    def test_written_on_the_shelf(self):
+        P = (self.HL % "Page 1 · Location 10", "The first passage here."), (self.HL % "Page 9 · Location 200", "The second passage here.")
+        put = lambda *extra: highlights.put(self.c, self.file(*P, *extra)); put(); a, b = highlights.of(self.c, 1)
+        r = highlights.edit(self.c, a["id"], {"note": " mine ", "text": "changed"}); self.assertEqual((r["note"], r["text"]), ("mine", a["text"]))      # the words of the book stay
+        highlights.edit(self.c, b["id"], {"gone": True}); x = highlights.parse(self.file(P[0], (self.NOTE % "Page 1 · Location 10", "from the Kindle"), P[1]))
+        self.assertEqual(highlights.save(self.c, 1, x["items"])["added"], 0); self.assertEqual([h["note"] for h in highlights.of(self.c, 1)], ["mine"])     # what was written here wins, a removed quote stays away
+        highlights.edit(self.c, b["id"], {"gone": False}); self.assertEqual(len(highlights.of(self.c, 1)), 2); highlights.edit(self.c, a["id"], {"note": ""}); put(); self.assertIsNone(highlights.of(self.c, 1)[0]["note"])
+        n = highlights.add(self.c, 1, "typed", "why"); self.assertEqual(highlights.of(self.c, 1)[-1]["id"], n["id"]); self.assertEqual(highlights.edit(self.c, n["id"], {"text": "typed again"})["text"], "typed again")
+        self.assertRaises(ValueError, highlights.add, self.c, 1, " "); self.assertRaises(KeyError, highlights.add, self.c, 99, "x"); self.assertRaises(ValueError, highlights.edit, self.c, n["id"], {"text": "", "note": ""}); self.assertRaises(KeyError, highlights.edit, self.c, 999, {})
+        highlights.clear(self.c, 1); self.assertEqual([h["src"] for h in highlights.of(self.c, 1)], ["user"])
+
+    def marks(self, *sents, part="part0012", book="Stoner", title="Ch 12"):
+        return json.dumps(dict(book=book, part=part, chap="text/%s.html" % part, title=title, marks=[], asked=[], mine=[dict(p=1, s=0, e=3, text="x", body="by an AI")],
+                               sents=[dict(p=p, s=s, e=s + len(t), text=t, kind=k, comment=w) for p, s, k, t, w in sents]), ensure_ascii=False)
+
+    def test_marks_from_the_companion(self):
+        a, b = "。気のせいか彼の肌は艶々として見える。", "「痛いのか？」と私は訊ねた。"; S = [(9, 40, "stuck", a, ""), (9, 0, "liked", b, "好き"), (3, 0, "stuck", "戸惑っ", ""), (9, 41, "stuck", a[1:9], "")]
+        r = highlights.put(self.c, self.marks(*S)); self.assertEqual((r["book"]["id"], r["added"], r["words"]), (1, 2, 1)); h = highlights.of(self.c, 1)
+        self.assertEqual([(x["text"], x["kind"], x["note"], x["chapter"], x["src"]) for x in h], [(b, "liked", "好き", "Ch 12", "reader"), (a[1:], "stuck", None, "Ch 12", "reader")])
+        self.assertEqual(highlights.put(self.c, self.marks(*S))["same"], 2); highlights.edit(self.c, h[1]["id"], {"note": "懂了", "kind": "", "text": "no"})
+        highlights.put(self.c, self.marks(S[0], (9, 0, "stuck", b, ""), (1, 0, "liked", "前の章にある一文です。", ""), part="part0012")); h = highlights.of(self.c, 1)
+        self.assertEqual([(x["kind"], x["note"]) for x in h], [("liked", None), ("stuck", "好き"), ("", "懂了")])                 # a mark changed in the companion comes over; one changed here stays
+        highlights.put(self.c, self.marks((2, 0, "liked", "もっと前の部の文章です。", ""), part="part0004")); self.assertEqual(highlights.of(self.c, 1)[0]["text"], "もっと前の部の文章です。")
+        for bad in ("{", "{}", '{"book":1}', '{"book":"x","part":"p1","sents":[{"kind":"liked"}]}', "[]"): self.assertRaises(ValueError, highlights.put, self.c, bad)
+
+    def test_one_passage_from_two_places(self):
+        t = "One passage that is long enough."; highlights.put(self.c, self.file((self.HL % "Page 1 · Location 10", t)))
+        highlights.put(self.c, self.marks((5, 0, "liked", t, "yes"))); h = highlights.of(self.c, 1); self.assertEqual([(x["src"], x["kind"], x["note"], x["loc"]) for x in h], [("kindle", "liked", "yes", 10)])
+        highlights.put(self.c, self.file((self.HL % "Page 1 · Location 10", t))); self.assertEqual(highlights.of(self.c, 1)[0]["kind"], "liked")
+        highlights.edit(self.c, h[0]["id"], {"kind": ""}); highlights.put(self.c, self.marks((5, 0, "liked", t, "yes"))); self.assertEqual(highlights.of(self.c, 1)[0]["kind"], "")
+        u = "Another passage, first in the companion."; highlights.put(self.c, self.marks((6, 0, "stuck", u, ""))); highlights.put(self.c, self.file((self.HL % "Page 3 · Location 40", u)))
+        self.assertEqual([(x["src"], x["kind"]) for x in highlights.of(self.c, 1) if x["text"] == u], [("reader", "stuck")])
+
+    def test_kinds(self):
+        for x, col in (("one", "yellow"), ("two", "pink"), ("three", "blue"), ("four", "orange")): self.c.execute("INSERT INTO highlights(book_id,src,text,color) VALUES(1,'kindle',?,?)", (x, col))
+        kinds = lambda: [h["kind"] for h in highlights.of(self.c, 1)]; ids = [h["id"] for h in highlights.of(self.c, 1)]
+        self.assertEqual(kinds(), ["", "stuck", "liked", ""])
+        self.assertEqual(highlights.edit(self.c, ids[0], {"kind": "liked"})["kind"], "liked"); highlights.edit(self.c, ids[1], {"kind": ""}); self.assertRaises(ValueError, highlights.edit, self.c, ids[0], {"kind": "odd"})
+        highlights.save(self.c, 1, [dict(text="one", note=None, color="pink", loc=None), dict(text="two", note=None, color="pink", loc=None)]); self.assertEqual(kinds(), ["liked", "", "liked", ""])     # a mark set on the shelf wins over the colour
+        s = highlights.as_notes(highlights.of(self.c, 1)); self.assertIn("> one\n(the reader marked this passage: liked it)", s); self.assertEqual(s.count("marked"), 2)
+
+    def test_what_the_model_reads(self):
+        db.update_book(self.c, 1, {"comment": "Loved it"})
+        llm.tables(self.c); self.c.execute("UPDATE books SET genre='Fiction'"); self.c.execute("INSERT INTO notes VALUES(1,'notion','“Known already.” (Location 3)')")
+        highlights.put(self.c, self.file("C", (self.HL % "Page 1 · Location 3", "Known already."), (self.HL % "Page 1 · Location 90", "A new passage."), (self.NOTE % "Page 1 · Location 90", "why?")))
+        text, said, _ = llm.evidence(self.c, "literature"); self.assertEqual(text.count("Known already"), 1); self.assertIn("notes (quotes):\n> (C)\n> A new passage.\nthe reader wrote: why?", text); self.assertIn("A new passage.", said[1]); self.assertIn("the reader's notes: Loved it", text)
+
+
+class ReadOnlyDemo(unittest.TestCase):
+    """site/demo, the copy of the shelf made by demo/site.py."""
+    D = Path(__file__).resolve().parents[1] / "site/demo"
+
+    def test_it_is_complete_and_current(self):
+        for n in ("app.js", "style.css"): self.assertEqual((self.D / n).read_bytes(), (serve.WEB / n).read_bytes(), "run python3 demo/site.py")
+        settings = json.loads((self.D / "settings.js").read_text("utf-8").split("=", 1)[1].rstrip(" ;\n")); self.assertIs(settings["readOnly"], True)
+        S = json.loads((self.D / "api/shelf.json").read_text("utf-8")); self.assertGreater(len(S["books"]), 20); self.assertTrue(json.loads((self.D / "api/llm.json").read_text("utf-8"))["ready"])
+        for b in S["books"]:
+            self.assertEqual(json.loads((self.D / ("api/book/%d.json" % b["id"])).read_text("utf-8"))["title"], b["title"])
+            if b["cover"]: self.assertTrue((self.D / ("cover/%s.jpg" % b["cover"])).is_file())
+            if b["highlights"]: self.assertEqual(len(json.loads((self.D / ("api/highlights/%d.json" % b["id"])).read_text("utf-8"))), b["highlights"])
+        for f in re.findall(r'url\("([^"]+)"\)', (self.D / "fonts/fonts.css").read_text("utf-8")): self.assertTrue((self.D / "fonts" / f).is_file(), f)
+
+    def test_nothing_of_this_computer_is_in_it(self):
+        for f in self.D.rglob("*"):
+            if f.suffix not in (".json", ".js", ".html", ".css"): continue
+            t = f.read_text("utf-8")
+            for bad in ("/Users/", "/private/", "/var/folders", str(Path.home())): self.assertNotIn(bad, t, f.name)
+            self.assertIsNone(re.search(r"[\w.]+@(?:gmail|icloud|kindle)\.\w+", t), f.name)
+
+    def test_a_read_only_page_never_writes(self):
+        js = (serve.WEB / "app.js").read_text("utf-8")
+        self.assertEqual(js.count("fetch("), 1)        # everything goes through api(), which refuses a body in a read-only copy
+        self.assertIn("if (LOCKED && body) throw", js)
+
+
 class Settings(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp()); m = mock.patch.dict(config.C); m.start(); self.addCleanup(m.stop)
@@ -387,7 +509,7 @@ class Readings(unittest.TestCase):
     """Never calls the API: `post` is replaced, and the key with it."""
     def setUp(self):
         self.c = db.connect(); llm.tables(self.c); self.sent = []
-        for t in ("books", "files", "notes", "readings", "talks", "claude_calls", "history"): self.c.execute("DELETE FROM " + t)
+        for t in ("books", "files", "notes", "highlights", "readings", "talks", "claude_calls", "history"): self.c.execute("DELETE FROM " + t)
         llm._failed.clear(); llm.errors.clear(); llm.busy.clear()
         k = mock.patch.object(llm, "key", lambda target: "sk-test"); k.start(); self.addCleanup(k.stop); self.addCleanup(self.c.close)
         old = "2020-01-01T00:00:00"
@@ -524,6 +646,11 @@ class Server(unittest.TestCase):
         from booklib.serve import Dual, Server
         self.assertGreaterEqual(min(Server.request_queue_size, Dual.request_queue_size), 64)
 
+    def test_a_large_request_gets_its_refusal(self):
+        J = {"Content_Type": "application/json"}; big = {"text": "x" * 3000000}
+        for _ in range(5):
+            self.assertEqual([self.req("/api/highlights", big, Origin="http://evil.example", **J)[0], self.req("/api/book/1", big, **J)[0]], [403, 413])
+
     def test_routes_and_guards(self):
         c = db.connect(); i = c.execute("INSERT INTO books(title,status) VALUES('甲','want')").lastrowid; c.commit()
         self.assertEqual(self.req("/")[0], 200); self.assertIn("window.BooklibSettings = {", self.req("/settings.js")[1].decode()); self.assertIn("甲", self.req("/api/shelf")[1].decode())
@@ -539,6 +666,12 @@ class Server(unittest.TestCase):
             self.assertEqual(self.req("/api/claude")[0], 200)
             self.assertEqual([self.req("/api/llm/" + a, b, **J)[0] for a, b in (("refresh", {"key": "explore"}), ("refresh", {"key": "x"}), ("say", {"text": ""}), ("drop", {"id": 9}), ("other", {"x": 1}))], [400, 404, 400, 404, 404])
         self.assertEqual(self.req("/api/claude/say", {"text": "x"}, Origin="http://evil.example", **J)[0], 403)
+        x = '<div class="bookTitle">乙</div><div class="noteHeading">H(<span class="annotation_yellow">y</span>) - Page 1</div><div class="noteText">%s</div>' % ("长" * 60000)
+        self.assertEqual(json.loads(self.req("/api/highlights", {"text": x, "book": i}, **J)[1])["added"], 1); self.assertEqual(json.loads(self.req("/api/highlights/%d" % i)[1])[0]["page"], "1")
+        q = json.loads(self.req("/api/quote", {"book": i, "text": "一句", "note": "想法"}, **J)[1]); self.assertEqual(json.loads(self.req("/api/quote/%d" % q["id"], {"note": "改了"}, **J)[1])["note"], "改了")
+        self.assertEqual([self.req("/api/quote/%d" % q["id"], {"gone": True}, **J)[0], self.req("/api/quote/9999", {"note": "x"}, **J)[0], self.req("/api/quote", {"book": i}, **J)[0], self.req("/api/quote", {"book": i, "text": "x"}, Origin="http://evil.example", **J)[0]], [200, 404, 400, 403])
+        self.assertEqual([self.req("/api/highlights", {"text": "no", "book": i}, **J)[0], self.req("/api/highlights", {"text": x}, Origin="http://evil.example", **J)[0], self.req(p, {"comment": x}, **J)[0]], [400, 403, 413])
+        self.assertEqual(self.req("/fonts/fonts.css")[0], 200); self.assertEqual(self.req("/fonts/noto-sans/latin.woff2")[1][:4], b"wOF2"); self.assertEqual(self.req("/fonts/../app.js")[0], 404)
         self.assertEqual(self.req("/api/shelf", Host="evil.example")[0], 403)
         self.assertEqual(self.req("/../library.db")[0], 404); self.assertEqual(self.req("/api/book/99999")[0], 404)
 

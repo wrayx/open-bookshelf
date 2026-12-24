@@ -73,7 +73,7 @@ def merge(c, keep, drop):
     if not a or not b or keep == drop: raise ValueError("need two different books")
     if a["notion_id"] and b["notion_id"]: raise ValueError("both have a Notion record")
     c.execute(NOTES)
-    for t in ("files", "sends", "known"): c.execute("UPDATE %s SET book_id=? WHERE book_id=?" % t, (keep, drop))
+    for t in ("files", "sends", "known", "highlights"): c.execute("UPDATE %s SET book_id=? WHERE book_id=?" % t, (keep, drop))
     c.execute("UPDATE OR IGNORE notes SET book_id=? WHERE book_id=?", (keep, drop))
     c.execute("DELETE FROM books WHERE id=?", (drop,))
     for k in b.keys():
@@ -103,16 +103,16 @@ def forget(c, ids):
             c.execute("INSERT OR IGNORE INTO forgotten SELECT sha, source FROM files WHERE book_id=? AND missing=0 AND sha IS NOT NULL", (i,))
             c.execute("INSERT OR IGNORE INTO forgotten SELECT notion_id, 'notion' FROM books WHERE id=? AND notion_id IS NOT NULL", (i,))
             c.execute("DELETE FROM files WHERE book_id=? AND missing=1", (i,)); c.execute("UPDATE files SET book_id=NULL WHERE book_id=?", (i,))
-            for t in ("notes", "history", "sends", "known"): c.execute("DELETE FROM %s WHERE book_id=?" % t, (i,))
+            for t in ("notes", "history", "sends", "known", "highlights"): c.execute("DELETE FROM %s WHERE book_id=?" % t, (i,))
             c.execute("DELETE FROM books WHERE id=?", (i,))
     return {"removed": out}
 
 
 def remove(c, i, back=False, sure=False):
-    """Take a book off the shelf until the next sync, or put it back. One with a status, rating, comment or notes needs `sure`."""
+    """Take a book off the shelf until the next sync, or put it back. One with a status, rating, comment, notes or quotes needs `sure`."""
     c.execute(NOTES); b = c.execute("SELECT * FROM books WHERE id=?", (i,)).fetchone()
     if not b: raise KeyError(i)
-    if not back and not sure and (any(b[k] for k in ("status", "rating", "comment")) or c.execute("SELECT 1 FROM notes WHERE book_id=?", (i,)).fetchone()): raise ValueError("this book has a reading record; confirm first")
+    if not back and not sure and (any(b[k] for k in ("status", "rating", "comment")) or c.execute("SELECT 1 FROM notes WHERE book_id=? UNION SELECT 1 FROM highlights WHERE gone IS NULL AND book_id=?", (i, i)).fetchone()): raise ValueError("this book has a reading record; confirm first")
     c.execute("UPDATE books SET removed=? WHERE id=?", (None if back else b["removed"] or db.now(), i)); c.commit()
     return {"id": i, "removed": not back}
 

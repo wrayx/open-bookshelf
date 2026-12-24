@@ -1,4 +1,5 @@
-import argparse, json, os, subprocess, sys
+import argparse, json, os, re, subprocess, sys
+from pathlib import Path
 from . import config, db
 
 
@@ -14,6 +15,9 @@ def main():
     p = s.add_parser("find"); p.add_argument("query")
     p = s.add_parser("set", help="bl set 12 status=finished comment='…'"); p.add_argument("id", type=int); p.add_argument("pairs", nargs="+")
     p = s.add_parser("add", help="a book with no file"); p.add_argument("title"); p.add_argument("--author"); p.add_argument("--lang")
+    p = s.add_parser("highlights", help="import notebooks exported from the Kindle app, or marks from the companion: bl highlights FILE|FOLDER …"); p.add_argument("paths", nargs="+")
+    p.add_argument("--book", type=int, help="the book, when the title does not settle it (one file)"); p.add_argument("--dry", action="store_true", help="show which book each file goes to; saves nothing")
+    p = s.add_parser("highlights-clear", help="delete the imported quotes of one book; quotes typed on the shelf stay"); p.add_argument("id", type=int)
     p = s.add_parser("merge", help="two entries for one book: bl merge KEEP DROP"); p.add_argument("keep", type=int); p.add_argument("drop", type=int)
     p = s.add_parser("forget", help="remove books from the records (their files stay): bl forget ID ID …"); p.add_argument("ids", type=int, nargs="+")
     p = s.add_parser("genres", help="fill empty genres from a TSV: id<TAB>genre"); p.add_argument("tsv")
@@ -50,7 +54,7 @@ def main():
         try: return subprocess.call([sys.executable, sys.argv[0], "serve", "--port", str(a.port)], env=dict(env, BOOKLIB_HOME=str(home)))
         except KeyboardInterrupt: return
     c = db.connect()
-    from . import llm, desk, kindle, records
+    from . import desk, highlights, kindle, llm, records
     try:
         if a.cmd == "scan":
             from .scan import scan
@@ -63,6 +67,19 @@ def main():
         elif a.cmd == "find": out([{k: b[k] for k in ("id", "title", "author", "lang", "status")} for b in records.search(c, a.query)])
         elif a.cmd == "set": out(db.update_book(c, a.id, dict(p.split("=", 1) for p in a.pairs)))
         elif a.cmd == "add": out({"id": records.add(c, a.title, a.author, a.lang)})
+        elif a.cmd == "highlights":
+            fs = [f for p in map(Path, a.paths) for f in (sorted(x for x in p.iterdir() if x.suffix.lower() in (".html", ".htm") or re.match(r"marks_.*\.json$", x.name)) if p.is_dir() else [p])]
+            if a.book is not None and len(fs) != 1: raise ValueError("--book goes with one file")
+            res = []
+            for f in fs:
+                try:
+                    t = f.read_text(encoding="utf-8-sig")
+                    if a.dry: x = highlights.read(t); r = dict(title=x["title"], found=len(x["items"]), notes=sum(bool(i["note"]) for i in x["items"]), bookmarks=x["bookmarks"], book=[dict(id=b["id"], title=b["title"]) for b in highlights.candidates(c, x["title"], x["author"])])
+                    else: r = highlights.put(c, t, a.book, sure=True)
+                except (OSError, ValueError) as e: r = {"error": str(e)}
+                res.append(dict(file=f.name, **r))
+            out(res)
+        elif a.cmd == "highlights-clear": out(highlights.clear(c, a.id))
         elif a.cmd == "merge": out(records.merge(c, a.keep, a.drop))
         elif a.cmd == "clear": out(records.clear(c))
         elif a.cmd == "forget": out(records.forget(c, a.ids))

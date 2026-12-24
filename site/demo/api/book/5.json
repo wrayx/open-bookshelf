@@ -1,0 +1,41 @@
+{
+ "id": 5,
+ "title": "The Hound of the Baskervilles",
+ "author": "Arthur Conan Doyle",
+ "lang": "en",
+ "genre": "Detective",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 8.0,
+ "finished_on": "2025-11-08",
+ "finished_src": "user",
+ "comment": "The moor does more work than Holmes does.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "194000d6cc559c7d47915edb",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 1,
+ "files": [
+  {
+   "id": 5,
+   "name": "holmes.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 130763,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 5,
+ "sends": [],
+ "notes_md": ""
+}

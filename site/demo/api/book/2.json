@@ -1,0 +1,41 @@
+{
+ "id": 2,
+ "title": "Narrative of the Life of Frederick Douglass",
+ "author": "Frederick Douglass",
+ "lang": "en",
+ "genre": "Memoir, History",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 9.5,
+ "finished_on": "2026-01-25",
+ "finished_src": "user",
+ "comment": "He leaves out how he escaped, and tells you why. The gap is the strongest page.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "667709c7667eb6d9049b08ca",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 3,
+ "files": [
+  {
+   "id": 2,
+   "name": "douglass.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 165777,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 2,
+ "sends": [],
+ "notes_md": ""
+}

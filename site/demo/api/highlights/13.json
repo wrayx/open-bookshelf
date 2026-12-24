@@ -1,0 +1,50 @@
+[
+ {
+  "id": 35,
+  "book_id": 13,
+  "src": "kindle",
+  "text": "孔乙己是站着喝酒而穿长衫的唯一的人。",
+  "note": "一句话就把他放在两边都不要的位置上。",
+  "color": "yellow",
+  "chapter": "孔乙己",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ },
+ {
+  "id": 36,
+  "book_id": 13,
+  "src": "kindle",
+  "text": "孔乙己是这样的使人快活，可是没有他，别人也便这么过。",
+  "note": "“快活”两个字，比骂他还狠。",
+  "color": "blue",
+  "chapter": "孔乙己",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ },
+ {
+  "id": 37,
+  "book_id": 13,
+  "src": "kindle",
+  "text": "希望本是无所谓有，无所谓无的。这正如地上的路；其实地上本没有路，走的人多了，也便成了路。",
+  "note": "大家只引后半句。",
+  "color": "yellow",
+  "chapter": "故乡",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 2.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ }
+]

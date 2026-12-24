@@ -5,6 +5,8 @@ serves a shelf on your own computer.
 
 **It puts words to how you read.** Most trackers count your books. With optional LLM analysis, a model you choose reads what you wrote about them and looks for patterns and contradictions.
 
+**[Try the read-only demo](https://wrayx.uk/open-bookshelf/demo/)** in the browser, with nothing to install.
+
 ![The shelf](docs/images/shelf.jpg)
 
 ## Two real readings
@@ -23,7 +25,8 @@ These are interpretations, not statistics. Quotations and books are checked by t
 ## What it does
 - **Your folders, as they are.** EPUB, MOBI and AZW3 files, a calibre library included. Several files of one book become one entry. Files are only read unless you say otherwise.
 - **Chinese, Japanese and English together.** Simplified and traditional titles match, and an author found as 卡夫卡 or Franz Kafka is one person.
-- **Records that stay honest.** Status, rating, comment and finish date. A date can be a year or a month, and an unknown one stays empty.
+- **Records that stay honest.** Status, rating, notes and finish date. A date can be a year or a month, and an unknown one stays empty.
+- **Notes and quotes together.** Each book has a page with your notes and the passages you kept. Import them from the Kindle app, or type them in; mark one as Liked or Stuck and add a note to it.
 - **Readings by a model of your choice** (optional). Each category opens with a pattern, the evidence and the book that breaks it. The shelf checks quotations against your records.
 - **Send to Kindle** (optional). A copy is checked and repaired first; the original is not touched.
 
@@ -36,7 +39,7 @@ Needs macOS (it uses the built-in `sips` and keychain) and Python 3.9 or later, 
 ./bl demo
 ```
 
-This makes a small library of public-domain titles with an invented reader and opens the shelf at http://localhost:8793/. It needs no API key and calls nothing.
+This makes a small library of public-domain titles with an invented reader and opens the shelf at http://localhost:8793/. It needs no API key and calls nothing. It is the library of the online demo, but here you can change things.
 
 ## Use it with your books
 ```bash
@@ -83,6 +86,16 @@ Nothing personal goes into this folder. Your library lives in `~/.booklib`, or w
 - `folders` are folder names. `skip` is never looked into; a book in `hidden` stays off the shelf but keeps its record; `fanfic` and `comics` have a place of their own, outside the counts.
 - `categories` replaces the [built-in list](booklib/categories.json). `color` borrows the colour of a built-in category.
 
+## Notes and quotes
+![Notes and quotes of one book](docs/images/notes.jpg)
+
+In the Kindle app, open a book, export its notebook and save the HTML file. Import it under "Notes and quotes", in the book's own window, or with `./bl highlights FILE`.
+
+- Importing again adds only what is new. It never deletes, and a note you edited on the shelf stays as it is.
+- The words of an imported quote cannot be changed, only its note and its mark. A removed quote does not come back.
+- Blue highlights come in as Liked and pink ones as Stuck. A mark set on the shelf wins.
+- When a title does not settle which book a file belongs to, the shelf asks.
+
 ## Model readings
 
 Choose a hosted or local chat model. A larger, instruction-following model with a long context window is recommended, especially for Explore, which reads across the whole library. The model needs enough context for your notes and must be able to return JSON. Models served through an OpenAI-compatible Chat Completions API use the same setup. Native Claude is also supported.
@@ -112,7 +125,7 @@ For servers that need authentication, omit `"api_key": false` and run:
 
 This stores the endpoint's API key in the macOS keychain. Restart `./bl serve` after changing `config.json`. For the native Claude API, use `"llm": {"api": "anthropic", "model": "YOUR_CLAUDE_MODEL_ID"}`. Existing Claude setups keep working with their saved key if you leave `llm` unset.
 
-- **Sent to the configured endpoint:** titles, authors, status, ratings, dates, comments, notes and your discussions. Never files, file paths or mail addresses.
+- **Sent to the configured endpoint:** titles, authors, status, ratings, dates, notes, quotes and your discussions. Never files, file paths or mail addresses.
 - **When:** after your records changed and you have stopped editing, at most every 12 hours per category and every 3 days for Explore. Also when you press "Read again" or ask something. The shelf allows 40 generation requests per day, including discussions.
 - **Cost:** hosted models may charge per request. Explore shows costs it can estimate. Check your provider for the full amount.
 - **Checked:** quotations against your records, and books against your shelf. The prose is not checked and can be wrong.
@@ -127,6 +140,8 @@ This stores the endpoint's API key in the macOS keychain. Restart `./bl serve` a
 |---|---|
 | `./bl find QUERY`, `./bl set ID status=finished rating=8` | Look up and edit from the terminal |
 | `./bl add TITLE`, `./bl merge KEEP DROP` | A book without a file; two entries for one book |
+| `./bl highlights FILE…` | Import notebooks exported from the Kindle app; a folder works too. `--dry` only shows which book each goes to |
+| `./bl highlights-clear ID` | Delete the imported quotes of one book; quotes typed on the shelf stay |
 | `./bl todo` | Duplicates, broken files, missing data |
 | `./bl review --since 2026-01 --until 2026-12` | Finished books of a period, as JSON |
 | `./bl covers`, `./bl cover ID LINK`, `./bl cover-undo ID` | Weak covers; set one from an Amazon link, ISBN or picture; put the old one back |
@@ -139,5 +154,7 @@ Python standard library only, and plain HTML, CSS and JavaScript with no build s
 
 `site/` is the showcase page: static files with relative links, so the folder can be copied to any path of a web server. Its frame and greys are shared with [wrayx.uk](https://wrayx.uk), and its fonts are in `site/fonts/` with their licences (SIL Open Font License). Apart from two passages the author chose to publish, it shows only the demo library.
 
+`site/demo/` is the read-only demo, made by `python3 demo/site.py`: the real page, with the server's answers for the demo library saved as files. Run it again after a change to the page or to `demo/make.py`; a test fails while its script or styles are out of date.
+
 ## License
-[MIT](LICENSE). The demo contains no text from the books it names. `booklib/t2s.json` maps traditional to simplified characters and agrees with the `Hant-Hans` transform of [ICU](https://icu.unicode.org/).
+[MIT](LICENSE). The demo quotes a few short passages from books in the public domain, checked against the sources named in `demo/make.py`; its book files hold no text from the books they name. The Noto fonts in `booklib/web/fonts/` are under the SIL Open Font License, which is kept beside them. `booklib/t2s.json` maps traditional to simplified characters and agrees with the `Hant-Hans` transform of [ICU](https://icu.unicode.org/).

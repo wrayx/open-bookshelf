@@ -1,0 +1,18 @@
+[
+ {
+  "id": 38,
+  "book_id": 26,
+  "src": "kindle",
+  "text": "皇帝轮流做，明年到我家。",
+  "note": "造反造得这么家常。",
+  "color": "blue",
+  "chapter": "第七回",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ }
+]

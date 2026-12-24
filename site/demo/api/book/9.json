@@ -1,0 +1,41 @@
+{
+ "id": 9,
+ "title": "Meditations",
+ "author": "Marcus Aurelius",
+ "lang": "en",
+ "genre": "Philosophy",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 8.0,
+ "finished_on": "2026-04-02",
+ "finished_src": "user",
+ "comment": "Notes to himself, never meant for me. That is why I trust them.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "2ff478d49f7160bdc34c77a0",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 1,
+ "files": [
+  {
+   "id": 9,
+   "name": "medit.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 95759,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 9,
+ "sends": [],
+ "notes_md": ""
+}

@@ -1,0 +1,34 @@
+[
+ {
+  "id": 25,
+  "book_id": 1,
+  "src": "kindle",
+  "text": "I can't explain myself, I'm afraid, sir",
+  "note": "Polite, and it does not help.",
+  "color": "blue",
+  "chapter": "Chapter 5",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ },
+ {
+  "id": 26,
+  "book_id": 1,
+  "src": "kindle",
+  "text": "it's no use going back to yesterday, because I was a different person then",
+  "note": null,
+  "color": "yellow",
+  "chapter": "Chapter 10",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ }
+]

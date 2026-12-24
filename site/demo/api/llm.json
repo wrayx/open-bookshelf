@@ -1,0 +1,282 @@
+{
+ "ready": true,
+ "setupError": null,
+ "readings": {
+  "literature": {
+   "summary": "You read for the moment when somebody finally says the true thing, or chooses not to. Plot comes second, and a book that never lets anyone speak plainly loses you.",
+   "threads": [
+    {
+     "title": "Silence is where you mark books up",
+     "text": "Your highest marks go to books built around something withheld. Mrs Dalloway hides it under a party; in こころ it waits inside a letter. You do not ask for the secret to be shocking. You ask that keeping it costs somebody something.",
+     "books": [
+      7,
+      18
+     ],
+     "quote": {
+      "book": 18,
+      "text": "One day, one party, and everything she decided not to say.",
+      "whose": "you"
+     }
+    },
+    {
+     "title": "The crowd worries you more than the villain",
+     "text": "In 呐喊 you looked past the poor man to the people laughing at him, and in The Yellow Wallpaper past the husband to the kindness of the whole house. What stays with you is what a room full of ordinary people allows.",
+     "books": [
+      13,
+      19
+     ],
+     "quote": {
+      "book": 13,
+      "text": "孔乙己最难受的不是穷，是满屋子的人都在笑。",
+      "whose": "you"
+     }
+    }
+   ],
+   "against": {
+    "text": "By this rule Wuthering Heights should have worked: everyone in it is hiding something. But you stopped halfway. Perhaps silence has to be chosen for you to respect it; there it is only a habit.",
+    "books": [
+     25
+    ]
+   },
+   "question": "先生 tells the truth only when nobody can reply. Is that honesty, or one more way of hiding?",
+   "next": [
+    {
+     "book": 4,
+     "why": "Two boys on a train, and one of them knows something he does not say until the end."
+    }
+   ],
+   "changed": "Sample text, typed for this demo.",
+   "at": "2026-12-24T09:00:00"
+  },
+  "mystery": {
+   "summary": "You come to a mystery for the people telling it, not for the answer. A narrator who misses something holds you longer than a detective who misses nothing.",
+   "threads": [
+    {
+     "title": "The witness interests you more than the crime",
+     "text": "In The Moonstone you saw that nobody telling the story notices themselves in it, and you kept the butler's rule about what he prefers not to notice. The theft does not come up in your notes at all.",
+     "books": [
+      12
+     ],
+     "quote": {
+      "book": 12,
+      "text": "It is one of my rules in life, never to notice what I don't understand.",
+      "whose": "book"
+     }
+    },
+    {
+     "title": "What frightens you is polite",
+     "text": "Nothing in The Yellow Wallpaper jumps out. What you wrote down is a husband who is wise, loving and not listening. In Frankenstein too, the horror you recorded is an argument that nobody answers.",
+     "books": [
+      19,
+      3
+     ],
+     "quote": {
+      "book": 19,
+      "text": "The kindness is the horror.",
+      "whose": "you"
+     }
+    }
+   ],
+   "against": {
+    "text": "Sherlock Holmes misses nothing, and The Hound of the Baskervilles still got an 8. Your one remark is about the moor, though. Perhaps the place is the witness there, and it is not telling.",
+    "books": [
+     5
+    ]
+   },
+   "question": "Which bothers you more: a narrator who lies to you, or one who honestly never noticed?",
+   "next": [],
+   "changed": "Sample text, typed for this demo.",
+   "at": "2026-12-24T09:00:00"
+  },
+  "speculative": {
+   "summary": "You use other worlds to see who gets a fair hearing in them. A monster who argues well wins you over; an invention leaves you with little to say.",
+   "threads": [
+    {
+     "title": "The monster has the better case",
+     "text": "The creature in Frankenstein and the demons in 西游记 get the same defence from you: they reason, and the people in charge do not. What you copied out of Frankenstein is all the creature speaking.",
+     "books": [
+      3,
+      26
+     ],
+     "quote": {
+      "book": 26,
+      "text": "取经路上最讲道理的往往是妖怪。",
+      "whose": "you"
+     }
+    },
+    {
+     "title": "Good manners do not help",
+     "text": "Alice is polite to everyone, and you kept the moment when she cannot explain herself. Rules that move while somebody is trying to follow them hold you better than any strange animal.",
+     "books": [
+      1
+     ],
+     "quote": {
+      "book": 1,
+      "text": "I can't explain myself, I'm afraid, sir",
+      "whose": "book"
+     }
+    }
+   ],
+   "against": {
+    "text": "The Time Machine ought to fit, with two peoples who never hear each other. You finished it and wrote nothing. Perhaps an idea is not enough when nobody inside the book gets to plead.",
+    "books": [
+     21
+    ]
+   },
+   "question": "If the creature had been given a companion, would you still be on his side?",
+   "next": [
+    {
+     "book": 8,
+     "why": "Foxes and ghosts who often behave better than the scholars they call on."
+    },
+    {
+     "book": 24,
+     "why": "Wells again, but this time it is people who find that nobody will listen."
+    }
+   ],
+   "changed": "Sample text, typed for this demo.",
+   "at": "2026-12-24T09:00:00"
+  },
+  "romance": {
+   "summary": "You like a love story in which somebody has been wrong about somebody. Being corrected is the pleasure. Passion alone does not keep you.",
+   "threads": [
+    {
+     "title": "The turn is a reading lesson",
+     "text": "You believed Wickham along with Elizabeth, and the line you marked is the one where she finds out. You enjoy Pride and Prejudice most where it has caught you too.",
+     "books": [
+      16
+     ],
+     "quote": {
+      "book": 16,
+      "text": "Till this moment, I never knew myself.",
+      "whose": "book"
+     }
+    },
+    {
+     "title": "Plain speech is the price of entry",
+     "text": "Elizabeth and Darcy say hard things to each other's faces. In Wuthering Heights nobody does, and you stopped at the second Catherine.",
+     "books": [
+      16,
+      25
+     ],
+     "quote": {
+      "book": 25,
+      "text": "Nobody in this house will say a plain sentence to anybody.",
+      "whose": "you"
+     }
+    }
+   ],
+   "against": {
+    "text": "红楼梦 runs on what nobody will say aloud, and you are still reading it. Perhaps a whole household keeping quiet is a different thing from two people doing it.",
+    "books": [
+     6
+    ]
+   },
+   "question": "When did a book last change your mind about somebody as completely as Elizabeth changed hers?",
+   "next": [],
+   "changed": "Sample text, typed for this demo.",
+   "at": "2026-12-24T09:00:00"
+  },
+  "explore": {
+   "opening": "You trust people who are not speaking to you. The books you rate highest are letters, private notes and testimony with a piece left out.",
+   "patterns": [
+    {
+     "title": "You believe what was not meant for you",
+     "text": "A Roman emperor's notebook and a Japanese teacher's last letter share almost nothing, and you praised both for the same reason: neither was written to please a reader. Walden, which addresses you on every page, is among your lowest marks.",
+     "books": [
+      9,
+      7,
+      22
+     ],
+     "quote": {
+      "book": 9,
+      "text": "Notes to himself, never meant for me. That is why I trust them.",
+      "whose": "you"
+     }
+    },
+    {
+     "title": "A gap counts as evidence",
+     "text": "In Douglass's Narrative you singled out what he refuses to tell. In The Moonstone you noticed what each witness fails to see. Memoir or detective story, you read the hole in the account as the most honest part of it.",
+     "books": [
+      2,
+      12
+     ],
+     "quote": {
+      "book": 2,
+      "text": "The gap is the strongest page.",
+      "whose": "you"
+     }
+    },
+    {
+     "title": "You side with whoever is refused an answer",
+     "text": "The creature in Frankenstein and the demons in 西游记 get the same defence from you: they make the better argument and nobody replies. You hardly mention the heroes of either book.",
+     "books": [
+      3,
+      26
+     ],
+     "quote": {
+      "book": 3,
+      "text": "The creature argues better than his maker. I wanted someone to answer him.",
+      "whose": "you"
+     }
+    }
+   ],
+   "pairs": [
+    {
+     "title": "Being looked after",
+     "text": "Everyone is gentle with the woman in The Yellow Wallpaper, and Alice is polite to everyone she meets. In your reading, neither kind of good manners gets anybody heard.",
+     "a": 19,
+     "b": 1
+    },
+    {
+     "title": "Who does the work",
+     "text": "You asked who washed Thoreau's clothes. Douglass answers a harder version of that question from the other side, and you gave him more than double the mark.",
+     "a": 22,
+     "b": 2
+    }
+   ],
+   "against": {
+    "text": "You say you want plain speech, and stopped Wuthering Heights for the lack of it. Yet the books you love most are full of people who cannot say what they mean. The difference may be whether the author knows it.",
+    "books": [
+     25,
+     18
+    ]
+   },
+   "questions": [
+    "You believed Wickham along with Elizabeth. Did it bother you to be fooled, or was that the pleasure?",
+    "羅生門 changes its mind twice in eight pages. Has a long book ever done that to you?",
+    "You left Walden over the laundry. What would he have had to admit for you to stay?"
+   ],
+   "changed": "Sample text, typed for this demo.",
+   "at": "2026-12-24T09:00:00"
+  }
+ },
+ "talks": [
+  {
+   "id": 1,
+   "cat": null,
+   "at": "2026-12-24T09:00:00",
+   "updated": "2026-12-24T09:00:00",
+   "turns": [
+    {
+     "who": "you",
+     "text": "Why did I like こころ more than Wuthering Heights? Both are miserable.",
+     "at": "2026-12-24T09:00:00"
+    },
+    {
+     "who": "assistant",
+     "text": "Because in こころ the misery is addressed to someone. You wrote that the letter arrives too late to be answered, so there was an answer you wanted to give. In Wuthering Heights you noted that nobody says a plain sentence, and there was no opening left for you.\n\nIs there a book where you did get to answer?",
+     "books": [
+      7,
+      25
+     ],
+     "at": "2026-12-24T09:00:00"
+    }
+   ]
+  }
+ ],
+ "busy": [],
+ "errors": {},
+ "spent": 0,
+ "costIncomplete": false
+}

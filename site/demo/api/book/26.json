@@ -1,0 +1,41 @@
+{
+ "id": 26,
+ "title": "西游记",
+ "author": "吴承恩",
+ "lang": "zh",
+ "genre": "Fantasy, Adventure",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 8.0,
+ "finished_on": "2024",
+ "finished_src": "user",
+ "comment": "取经路上最讲道理的往往是妖怪。",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "7ff432ddfe605a269ad23993",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 1,
+ "files": [
+  {
+   "id": 26,
+   "name": "xiyou.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 199930,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 26,
+ "sends": [],
+ "notes_md": ""
+}

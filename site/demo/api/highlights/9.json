@@ -1,0 +1,18 @@
+[
+ {
+  "id": 15,
+  "book_id": 9,
+  "src": "kindle",
+  "text": "The best kind of revenge is, not to become like unto them.",
+  "note": "Easier to copy down than to do.",
+  "color": "blue",
+  "chapter": "The sixth book",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ }
+]

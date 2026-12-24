@@ -1,0 +1,50 @@
+[
+ {
+  "id": 19,
+  "book_id": 19,
+  "src": "kindle",
+  "text": "John laughs at me, of course, but one expects that in marriage.",
+  "note": "Of course.",
+  "color": "yellow",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ },
+ {
+  "id": 20,
+  "book_id": 19,
+  "src": "kindle",
+  "text": "I am glad my case is not serious!",
+  "note": null,
+  "color": "yellow",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ },
+ {
+  "id": 21,
+  "book_id": 19,
+  "src": "kindle",
+  "text": "It is so hard to talk with John about my case, because he is so wise, and because he loves me so.",
+  "note": "The kindest sentence in it, and the one that frightened me.",
+  "color": "blue",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 2.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ }
+]

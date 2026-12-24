@@ -1,0 +1,41 @@
+{
+ "id": 11,
+ "title": "Moby-Dick",
+ "author": "Herman Melville",
+ "lang": "en",
+ "genre": "Classics, Adventure",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "reading",
+ "rating": null,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "ea5ed0981b4ff3991d3fa502",
+ "cover_src": null,
+ "progress": "41% Chapter 54",
+ "removed": null,
+ "highlights": 4,
+ "files": [
+  {
+   "id": 11,
+   "name": "moby.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 199668,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 11,
+ "sends": [],
+ "notes_md": ""
+}

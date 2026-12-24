@@ -1,0 +1,41 @@
+{
+ "id": 20,
+ "title": "史记",
+ "author": "司马迁",
+ "lang": "zh",
+ "genre": "History, Biography",
+ "genre_src": "user",
+ "kind": "book",
+ "status": null,
+ "rating": null,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "4568fb04cfad15ee90420876",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 20,
+   "name": "shiji.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 77889,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 20,
+ "sends": [],
+ "notes_md": ""
+}

@@ -1,0 +1,41 @@
+{
+ "id": 16,
+ "title": "Pride and Prejudice",
+ "author": "Jane Austen",
+ "lang": "en",
+ "genre": "Classics, Romance",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 9.0,
+ "finished_on": "2026-02-14",
+ "finished_src": "user",
+ "comment": "Elizabeth is funniest when she is wrong. I believed Wickham too.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "37fd8bf75de394cb78464ac0",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 3,
+ "files": [
+  {
+   "id": 16,
+   "name": "pride.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 177852,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 16,
+ "sends": [],
+ "notes_md": ""
+}

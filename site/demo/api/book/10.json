@@ -1,0 +1,41 @@
+{
+ "id": 10,
+ "title": "走れメロス",
+ "author": "太宰治",
+ "lang": "ja",
+ "genre": "Short Stories",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 6.5,
+ "finished_on": "2025-12",
+ "finished_src": "user",
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": null,
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 10,
+   "name": "melos.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 11461,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 10,
+ "sends": [],
+ "notes_md": ""
+}

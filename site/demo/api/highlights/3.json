@@ -1,0 +1,50 @@
+[
+ {
+  "id": 4,
+  "book_id": 3,
+  "src": "kindle",
+  "text": "I was benevolent and good; misery made me a fiend.",
+  "note": "An explanation or an excuse? I keep changing my mind.",
+  "color": "pink",
+  "chapter": "Chapter 10",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": "stuck"
+ },
+ {
+  "id": 5,
+  "book_id": 3,
+  "src": "kindle",
+  "text": "Listen to me, Frankenstein. You accuse me of murder, and yet you would, with a satisfied conscience, destroy your own creature.",
+  "note": "The better lawyer of the two.",
+  "color": "blue",
+  "chapter": "Chapter 10",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ },
+ {
+  "id": 6,
+  "book_id": 3,
+  "src": "kindle",
+  "text": "Accursed creator! Why did you form a monster so hideous that even you turned from me in disgust?",
+  "note": null,
+  "color": "yellow",
+  "chapter": "Chapter 15",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 2.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ }
+]

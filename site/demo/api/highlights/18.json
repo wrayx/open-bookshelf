@@ -1,0 +1,50 @@
+[
+ {
+  "id": 16,
+  "book_id": 18,
+  "src": "kindle",
+  "text": "Mrs. Dalloway said she would buy the flowers herself.",
+  "note": null,
+  "color": "yellow",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ },
+ {
+  "id": 17,
+  "book_id": 18,
+  "src": "kindle",
+  "text": "She had a perpetual sense, as she watched the taxi cabs, of being out, out, far out to sea and alone",
+  "note": "In the middle of London, in the middle of a good morning.",
+  "color": "blue",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ },
+ {
+  "id": 18,
+  "book_id": 18,
+  "src": "kindle",
+  "text": "it was very, very dangerous to live even one day",
+  "note": "Dangerous how? Nothing happens to her until evening.",
+  "color": "pink",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 2.0,
+  "edited": null,
+  "gone": null,
+  "kind": "stuck"
+ }
+]

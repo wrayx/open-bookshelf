@@ -1,0 +1,41 @@
+{
+ "id": 17,
+ "title": "羅生門",
+ "author": "芥川龍之介",
+ "lang": "ja",
+ "genre": "Short Stories, Classics",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 8.0,
+ "finished_on": "2025-12-03",
+ "finished_src": "user",
+ "comment": "Eight pages, and he changes his mind twice.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "58bb7f65a6613a95bc081744",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 3,
+ "files": [
+  {
+   "id": 17,
+   "name": "rashomon.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 94172,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 17,
+ "sends": [],
+ "notes_md": ""
+}

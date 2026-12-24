@@ -1,6 +1,6 @@
 """Find book files, read what they say about themselves, and attach each file to a book. Read-only on the files."""
 import hashlib, json, os, re, sqlite3, subprocess, tempfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from . import config, db, desk, epub, names
 
@@ -16,11 +16,12 @@ def find(where=None):
     skip = config.skip()
     for src, root in where or sources():
         for d, subs, files in os.walk(str(root)):
+            subs.sort()      # the same order, so the same ids, on every computer
             for s in list(subs):
                 if s in skip: subs.remove(s)
                 elif s.lower().endswith(".epub"):      # Apple Books keeps some EPUBs unpacked
                     subs.remove(s); yield src, Path(d) / s
-            for f in files:
+            for f in sorted(files):
                 p = Path(d) / f
                 if p.suffix.lower() in EXTS and not f.startswith(".") and (src != desk.SOURCE or desk.annotated(p)): yield src, p
 
@@ -77,7 +78,7 @@ def scan(c, where=None, workers=6, log=print):
     log("found %d, to read %d" % (len(seen), len(todo)))
     with ThreadPoolExecutor(workers) as ex:
         fs = {ex.submit(inspect, s, p, covers): p for s, p in todo}
-        for n, f in enumerate(as_completed(fs), 1):
+        for n, f in enumerate(fs, 1):       # in the order of the folders, not of the fastest file
             try: r = f.result()
             except Exception as e: log("cannot read %s: %s" % (fs[f], e)); continue
             r["seen"] = db.now(); r["missing"] = 0

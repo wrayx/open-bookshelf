@@ -1,0 +1,50 @@
+[
+ {
+  "id": 1,
+  "book_id": 16,
+  "src": "kindle",
+  "text": "I could easily forgive his pride, if he had not mortified mine.",
+  "note": "She says it as a joke, and it is the first half of the book.",
+  "color": "blue",
+  "chapter": "Chapter 5",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ },
+ {
+  "id": 2,
+  "book_id": 16,
+  "src": "kindle",
+  "text": "Till this moment, I never knew myself.",
+  "note": "I had believed Wickham too, so this one was for me as well.",
+  "color": "blue",
+  "chapter": "Chapter 36",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ },
+ {
+  "id": 3,
+  "book_id": 16,
+  "src": "kindle",
+  "text": "One has got all the goodness, and the other all the appearance of it.",
+  "note": null,
+  "color": "yellow",
+  "chapter": "Chapter 40",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 2.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ }
+]

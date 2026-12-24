@@ -1,0 +1,50 @@
+[
+ {
+  "id": 32,
+  "book_id": 17,
+  "src": "kindle",
+  "text": "その髪の毛が、一本ずつ抜けるのに従って、下人の心からは、恐怖が少しずつ消えて行った。",
+  "note": "The first change of mind.",
+  "color": "yellow",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ },
+ {
+  "id": 33,
+  "book_id": 17,
+  "src": "kindle",
+  "text": "では、己が引剥をしようと恨むまいな。",
+  "note": "The second. He uses her own argument.",
+  "color": "blue",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": "liked"
+ },
+ {
+  "id": 34,
+  "book_id": 17,
+  "src": "kindle",
+  "text": "下人の行方は、誰も知らない。",
+  "note": null,
+  "color": "yellow",
+  "chapter": null,
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 2.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ }
+]

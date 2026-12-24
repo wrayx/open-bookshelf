@@ -5,6 +5,8 @@
 // Categories and genre names come from config.json through /settings.js. A genre recorded in another language is shown, counted and
 // filtered under the name given there; the record keeps the word it was given.
 const {categories: CATS, genreNames: GENRE_EN} = window.BooklibSettings;
+// A read-only copy (demo/site.py) shows every control, and those that would change or send something are disabled.
+const LOCKED = !!window.BooklibSettings.readOnly, lock = e => { if (LOCKED) { e.disabled = true; e.title = "Read-only demo"; } return e; };
 const tint = id => "c-" + ((CATS.find(c => c.id === id) || {}).color || id);   // a category of your own can borrow the colour of a built-in one
 const STATUS = {want: "Want to read", reading: "Reading", finished: "Finished", dropped: "Dropped"};
 const UNMARKED = "No status";
@@ -92,7 +94,7 @@ const FilterToken = ({label, onremove}) => el("button", {class: "bl-token", type
 const GenreChips = ({cat, items, value, onpick}) => el("div", {class: "bl-line " + tint(cat), role: "group", "aria-label": "Genres"}, items.map(([id, label, n]) => el("button", {class: "bl-chip", type: "button", "data-k": "chip:" + id, "aria-pressed": String(value === id), onclick: () => onpick && onpick(id)}, label, num(n))));
 const VIEWS = {gallery: "Gallery", list: "List", board: "Board"};
 const ViewTabs = ({value, onpick}) => el("div", {class: "bl-tabs", role: "group", "aria-label": "View"}, Object.entries(VIEWS).map(([v, n]) => el("button", {class: "bl-tab", type: "button", "data-k": "view:" + v, "aria-pressed": String(v === value), onclick: () => onpick && onpick(v)}, icon(v), n)));
-const SearchField = ({value = "", placeholder = "Title, author or comment", oninput}) => { const i = el("input", {type: "search", placeholder, "aria-label": "Search", oninput: e => oninput && oninput(e.target.value)}); i.value = value; return el("label", {class: "bl-search"}, icon("search"), i); };
+const SearchField = ({value = "", placeholder = "Title, author or notes", oninput}) => { const i = el("input", {type: "search", placeholder, "aria-label": "Search", oninput: e => oninput && oninput(e.target.value)}); i.value = value; return el("label", {class: "bl-search"}, icon("search"), i); };
 const Button = ({label, kind = "", type = "button", disabled, onclick}) => el("button", {class: "bl-btn " + kind, type, disabled, onclick: onclick || (() => {})}, label);
 function Field({label, name, type = "text", value = "", options, rows, placeholder, wide}) {
   const n = options ? el("select", {name}, options.map(([v, t]) => el("option", {value: v, selected: v === value}, t))) : rows ? el("textarea", {name, rows, placeholder}) : el("input", Object.assign({name, type, placeholder}, type === "number" ? {min: 0, max: 10, step: 0.5} : {}));
@@ -105,13 +107,128 @@ function FileList({files, open}) {
 /** Paste a link, get a cover. onsubmit(text, button) */
 function CoverForm({onsubmit}) {
   const f = Field({label: "Amazon link or ISBN", name: "source", placeholder: "https://www.amazon.co.uk/…/dp/…"}), go = Button({label: "Replace", type: "submit"});
-  return el("details", {class: "bl-files"}, el("summary", null, "Change cover"), el("form", {class: "bl-cover-form", onsubmit: e => { e.preventDefault(); const v = f.lastChild.value.trim(); if (v) onsubmit(v, go); }}, f, go), el("p", {class: "bl-hint"}, "The shelf changes at once. The EPUB may wait for the next scan; the original file is kept."));
+  return el("details", {class: "bl-files"}, el("summary", null, "Change cover"), el("form", {onsubmit: e => { e.preventDefault(); const v = f.lastChild.value.trim(); if (v) onsubmit(v, go); }}, lock(el("fieldset", {class: "bl-cover-form"}, f, go))), el("p", {class: "bl-hint"}, "The shelf changes at once. The EPUB may wait for the next scan; the original file is kept."));
 }
-/** reader: {href, label, live, pages: [{title, href}]}, live = the place read is known, so it is not typed by hand; onplain: send the edition without annotations; hints: lines under the buttons; notes: reading notes as text; onsave gets the changed fields only and closes the dialog unless it returns false */
-function BookDetail({book: b, files = [], hints = [], reader, sendLabel = "Send to Kindle", notes, canSend, onplain, filesOpen, onsave, onsend, oncover, onremove, onclose}) {
+const textBtn = (label, onclick, k) => el("button", {class: "bl-textbtn", type: "button", "data-k": k, onclick}, label), writeBtn = (...a) => lock(textBtn(...a));
+/** Write in place: one box or more, Save, Cancel. fields: [{name, label, value, rows, placeholder, lang}]. onsave gets the values; when it fails the text stays. */
+function Writer({fields, onsave, oncancel, action = "Save"}) {
+  const B = fields.map(f => { const t = el("textarea", {name: f.name, rows: f.rows || 3, placeholder: f.placeholder, lang: f.lang, "aria-label": f.label}); t.value = f.value || ""; return t; }), bad = el("p", {class: "bl-bad", role: "alert"}), save = Button({label: action, kind: "main", type: "submit"});
+  const fit = t => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 560) + "px"; }, same = () => B.every((t, n) => t.value === (fields[n].value || ""));
+  const form = el("form", {class: "bl-writer", onsubmit: async e => { e.preventDefault(); if (same()) return oncancel(); save.disabled = true; bad.textContent = ""; try { await onsave(Object.fromEntries(B.map(t => [t.name, t.value.trim()]))); } catch (x) { bad.textContent = "Not saved: " + x.message; save.disabled = false; } }},
+    B.map((t, n) => el("label", null, fields.length > 1 && fields[n].label, t)), el("div", {class: "bl-acts"}, save, Button({label: "Cancel", kind: "quiet", onclick: oncancel})), bad);
+  form.addEventListener("input", e => fit(e.target));
+  form.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); form.requestSubmit(); } else if (e.key === "Escape" && same()) { e.preventDefault(); oncancel(); } });
+  form.start = () => { B.forEach(fit); B[0].focus(); B[0].setSelectionRange(B[0].value.length, B[0].value.length); };
+  return form;
+}
+const KIND = {liked: ["Liked", "Like"], stuck: ["Stuck", "Mark as stuck"]};
+const colour = h => h.color && !/^(yellow|pink|blue|liked|stuck)$/.test(h.color) ? h.color : "", kindOf = h => h.text ? h.kind || colour(h) : "", kindName = k => (KIND[k] || [k[0].toUpperCase() + k.slice(1)])[0];
+/** One quote: the passage, where it is, and the note written on it. A note on no passage has no `text`. onsave(changes) makes it editable: {note}, {text} unless it was
+    imported, {gone: true} to take it away and {gone: false} to put it back, {kind}: "liked", "stuck" or "" (the two marks a quote can have). A Kindle colour without a meaning shows by its name. */
+function Highlight({item: h, lang, onsave}) {
+  const root = el("article", {class: "bl-hl"}), put = async ch => { Object.assign(h, await onsave(ch)); };
+  const say = (text, label, go) => root.replaceChildren(el("p", {class: "bl-hl-at", role: "status"}, el("span", null, text), textBtn(label, go)));
+  const flip = async gone => { try { await put({gone}); gone ? say("Quote removed.", "Undo", () => flip(false)) : view(true); } catch (e) { say("Not saved: " + e.message, "Back", () => view(true)); } };
+  const set = async kind => { const at = kind || h.kind; try { await put({kind}); view(); root.querySelector("[data-k=" + at + "]").focus({preventScroll: true}); } catch (e) { say("Not saved: " + e.message, "Back", () => view(true)); } };
+  function view(back) {
+    const k = kindOf(h), passage = h.text && el("blockquote", {lang, class: k && "k-" + k}, h.text), can = onsave && h.text && h.kind != null;
+    const marks = can ? Object.keys(KIND).map(x => writeBtn(KIND[x][k === x ? 0 : 1], () => set(k === x ? "" : x), x)) : [];
+    marks.forEach(b => { if (b.dataset.k === k) { b.classList.add("k-" + k); if (!LOCKED) b.title = "Take the mark off"; } });
+    const edit = onsave && writeBtn(h.note ? "Edit note" : "Add note", write);
+    root.replaceChildren(...[passage, h.note && el("div", {class: "bl-hl-note"}, el("p", {lang: tongue(h.note)}, h.note)),
+      el("p", {class: "bl-hl-at"}, [h.page && "Page " + h.page, h.loc && "Location " + h.loc, k && !(can && KIND[k]) && kindName(k)].filter(Boolean).join(" · "), marks, edit, onsave && writeBtn("Remove", () => flip(true)))].filter(Boolean));
+    if (back === true && edit) edit.focus({preventScroll: true});
+  }
+  function write() {
+    const own = h.src && !/^(kindle|reader)$/.test(h.src) && h.text, w = Writer({fields: [own && {name: "text", label: "Quote", value: h.text, lang}, {name: "note", label: "Your note", value: h.note, rows: 2, placeholder: "What it made you think"}].filter(Boolean), onsave: async v => { await put(v); view(true); }, oncancel: () => view(true)});
+    root.replaceChildren(...[!own && h.text && el("blockquote", {lang}, h.text), w].filter(Boolean)); w.start(); if (own) w.querySelector("[name=note]").focus();
+  }
+  view(); root.item = h; return root;
+}
+/** The quotes of one book in reading order, under their chapters. onsave(item, changes) makes them editable. */
+function HighlightList({items, lang, onsave}) {
+  const G = []; items.forEach(h => { if (!G.length || G[G.length - 1][0] !== (h.chapter || "")) G.push([h.chapter || "", []]); G[G.length - 1][1].push(h); });
+  return el("div", {class: "bl-hls"}, G.map(([t, L]) => el("section", null, t && el("h3", {lang: tongue(t)}, t), L.map(item => Highlight({item, lang, onsave: onsave && (ch => onsave(item, ch))})))));
+}
+/** Everything written about one book on one page: the notes on the book, then the quotes with the note on each. reference: notes imported from another app, folded.
+    onnotes(text), onquote(item, changes) and onadd({text, note}) return promises; without them the page is only for reading. */
+function BookNotes({notes = "", quotes = [], reference, lang, onnotes, onquote, onadd}) {
+  const own = el("section", {class: "bl-own"}), list = el("div"), adder = el("div"), head = (t, n, b) => el("div", {class: "bl-part"}, el("h2", null, t, n ? el("span", null, String(n)) : null), b);
+  function view(back) {
+    const b = onnotes && writeBtn(notes ? "Edit" : "Write notes", write);
+    own.replaceChildren(head("Notes", 0, b), notes ? el("div", {class: "bl-prose"}, notes.split(/\n\s*\n/).map(p => { const m = p.trim().match(/^\[([^\]\n]{1,120})\]$/); return m ? el("h3", {lang: tongue(m[1])}, m[1]) : el("p", {lang: tongue(p)}, p.trim()); })) : el("p", {class: "bl-hint"}, "Nothing written yet."));
+    if (back === true && b) b.focus({preventScroll: true});
+  }
+  function write() { const w = Writer({fields: [{name: "notes", label: "Notes on this book", value: notes, rows: 6, placeholder: "What you thought of it"}], onsave: async v => { await onnotes(v.notes); notes = v.notes; view(true); }, oncancel: () => view(true)}); own.replaceChildren(head("Notes"), w); w.start(); }
+  // Two kinds or more in one book: choose one. Quotes are hidden, not drawn again, so that a note being written stays.
+  let only = ""; const pick = el("div", {class: "bl-line", role: "group", "aria-label": "Kinds of quotes"});
+  function kinds() {
+    const N = {}; quotes.forEach(h => { if (!h.gone) { const k = kindOf(h); N[k] = (N[k] || 0) + 1; } }); const K = Object.keys(N).filter(Boolean).sort((a, b) => (a in KIND ? 0 : 1) - (b in KIND ? 0 : 1) || (a < b ? -1 : 1));
+    if (!N[only]) only = "";
+    pick.replaceChildren(...(K.length ? [["", "All", quotes.filter(h => !h.gone).length], ...K.map(k => [k, kindName(k), N[k]])] : []).map(([k, t, n]) => el("button", {class: "bl-chip" + (k ? " k-" + k : ""), type: "button", "aria-pressed": String(only === k), onclick: () => { only = k; kinds(); show(); pick.querySelector("[aria-pressed=true]").focus(); }}, t, num(n))));
+  }
+  const show = () => list.querySelectorAll(".bl-hls section").forEach(s => { let any = false; s.querySelectorAll(".bl-hl").forEach(a => { a.hidden = !!only && kindOf(a.item) !== only; any = any || !a.hidden; }); s.hidden = !any; });
+  const quote = onquote && (async (h, ch) => { const r = await onquote(h, ch); Object.assign(h, r); const was = only; kinds(); if (was !== only) show(); return r; });
+  function draw() { kinds(); const n = quotes.filter(h => !h.gone).length, b = onadd && writeBtn("Add a quote", add);
+    list.replaceChildren(head("Quotes", n, b), pick, adder, quotes.length ? HighlightList({items: quotes, lang, onsave: quote}) : el("p", {class: "bl-hint"}, "No quotes kept from this book.")); show(); }
+  function add() { const close = () => adder.replaceChildren(), w = Writer({action: "Add", fields: [{name: "text", label: "Quote", rows: 3, lang}, {name: "note", label: "Your note", rows: 2, placeholder: "Optional"}], onsave: async v => { quotes = [...quotes, await onadd(v)]; close(); draw(); }, oncancel: close}); adder.replaceChildren(w); w.start(); }
+  view(); draw();
+  return el("div", {class: "bl-notes"}, own, list, reference && el("details", {class: "bl-files"}, el("summary", null, "Imported notes"), NoteList({text: reference})));
+}
+const tongue = s => /[\u3040-\u30ff]/.test(s) ? "ja" : /[\u4e00-\u9fff]/.test(s) ? "zh-CN" : "en";
+/** Notes as they come out of Notion or WeRead → [{kind: "h2" | "h3" | "lead" | "quote" | "text" | "num" | "from", text, at}]. Lines between "quote" and "text" that
+    cannot be told apart stay "text". Names of pictures that were not exported, and the citation Kindle adds to a copied line, are not notes. */
+function parseNotes(md) {
+  const R = md.split("\n").map(l => ({deep: l.match(/^\s*/)[0].length, s: l.trim().replace(/\u00a0/g, " ")})).filter(x => x.s && !/^[.。]$/.test(x.s) && !/^\S+\.(jpe?g|png|heic|webp|gif)$/i.test(x.s)), out = [];
+  const top = Math.min(...R.map(x => (x.s.match(/^#{1,6}(?= )/) || ["#######"])[0].length));
+  const CH = /^(chapter|part|book|prologue|epilogue)\b.{0,50}$|^第.{1,6}[章节部回卷篇話话幕](?=\s|[:：]|$).{0,30}$|^[一二三四五六七八九十百]{1,5}$/i;
+  R.forEach(({deep, s}, i) => {
+    let m, at = ""; const next = R[i + 1], last = out[out.length - 1];
+    if (m = s.match(/\(p{1,2}\. ?([\dxivlc–-]+)\)\. .*(Kindle Edition|Edition)\.?$/i)) {                      // "Author. Title (p. 55). Publisher. Kindle Edition."
+      if (/^.{0,160}\(p/.test(s) && last && !last.at && last.kind !== "h2" && last.kind !== "h3") { last.at = "Page " + m[1]; if (last.kind === "text") last.kind = "quote"; return; }
+    }
+    if (m = s.match(/^(#{1,6}) +(.*)$/)) return out.push({kind: m[1].length === top ? "h2" : "h3", text: m[2]});
+    if (/^(微信读书|小红书|豆瓣) \d{4}/.test(s)) return out.push({kind: "from", text: s});
+    let bullet = false; if (m = s.match(/^[-*•] +(.*)$/)) { bullet = true; s = m[1]; }
+    if (bullet && next && next.deep > deep && s.length < 80) return out.push({kind: deep ? "lead" : "h3", text: s});
+    const quoted = /^>/.test(s); s = s.replace(/^(> ?)+/, "");
+    if (m = s.match(/^(.*?)\s*\((?:Location|位置|Page|p\.) ?([\d,]+)\)$/i)) { at = (/\((page|p\.)/i.test(s.slice(m[1].length)) ? "Page " : "Location ") + m[2].replace(/,/g, ""); s = m[1]; }
+    if (!s) { if (last && at && !last.at) last.at = at; return; }
+    if (!quoted && !at && CH.test(s)) return out.push({kind: "h3", text: s});
+    if (m = !quoted && s.match(/^\d+[.)] +(.*)$/)) return out.push({kind: "num", text: m[1], at});
+    if (!quoted && !at && s.length < 60 && /[:：]$/.test(s)) return out.push({kind: "lead", text: s});
+    out.push({kind: quoted || at || /^[“"「『‘]/.test(s) ? "quote" : "text", text: s, at});
+  });
+  return out;
+}
+/** Notes kept in another app, for reading: the book's words in the serif, everything else in the interface face. */
+function NoteList({text}) {
+  const out = el("div", {class: "bl-hls bl-nl"}), heads = []; let ol = null;
+  for (const n of parseNotes(text)) {
+    const lang = tongue(n.text), at = n.at && el("p", {class: "bl-hl-at"}, n.at);
+    if (n.kind === "num") { if (!ol) out.append(ol = el("ol")); ol.append(el("li", {lang}, n.text, at)); continue; }
+    ol = null;
+    if (n.kind === "h2") { const h = el("h2", {lang, tabindex: -1}, n.text); heads.push(h); out.append(h); }
+    else if (n.kind === "h3") out.append(el("h3", {lang}, n.text));
+    else if (n.kind === "quote") out.append(el("figure", null, el("blockquote", {lang}, n.text), at));
+    else out.append(el("p", {class: {lead: "bl-nl-lead", from: "bl-hl-at"}[n.kind] || null, lang}, n.text));
+  }
+  if (heads.length > 2) out.prepend(el("nav", {class: "bl-line", "aria-label": "Parts"}, heads.map(h => el("button", {class: "bl-textbtn", type: "button", lang: h.lang, onclick: () => { h.scrollIntoView({block: "start"}); h.focus({preventScroll: true}); }}, h.textContent))));
+  return out;
+}
+/** Choose files exported from the Kindle app or the companion. onimport(file, bookId, sure) resolves to {text, bad, choose: [{id, title}]}; a choice calls it again with the id and sure. */
+function ImportHighlights({onimport, multiple = true, hint = "In the Kindle app, open a book, export its notebook and save the HTML file. Importing again adds only what is new."}) {
+  const out = el("ul", {class: "bl-results", role: "status"}), pick = lock(el("input", {type: "file", accept: ".html,.htm,.json,text/html,application/json", multiple, "aria-label": "Exported files", tabindex: -1, hidden: true}));
+  const go = lock(Button({label: multiple ? "Import quotes" : "Choose the exported file", onclick: () => pick.click()}));
+  const one = async (f, id, li, sure) => { li.replaceChildren(el("span", null, "Reading " + f.name + "…")); const r = await onimport(f, id, sure); li.replaceChildren(el("span", {class: r.bad ? "bl-bad" : null}, r.text), ...(r.choose || []).map(b => el("button", {class: "bl-textbtn", type: "button", onclick: () => one(f, b.id, li, true)}, b.title))); };
+  pick.addEventListener("change", async () => { const F = [...pick.files]; if (!F.length) return; go.disabled = true; out.replaceChildren(); for (const f of F) { const li = el("li"); out.append(li); await one(f, null, li); } pick.value = ""; go.disabled = false; });
+  return el("div", {class: "bl-import"}, go, pick, el("p", {class: "bl-hint"}, hint), out);
+}
+/** The notes on the book are `comment` in the data. highlights: {count, onopen, onimport} = its quotes; reader: {href, label, live, pages: [{title, href}]}, live = the place read is known, so it is not typed by hand; onplain: send the edition without annotations; hints: lines under the buttons; onsave gets the changed fields only and closes the dialog unless it returns false */
+function BookDetail({book: b, files = [], hints = [], highlights: hl, reader, sendLabel = "Send to Kindle", canSend, onplain, filesOpen, onsave, onsend, oncover, onremove, onclose}) {
   const d = el("dialog", {class: "bl-detail", "aria-label": b.title});
   const status = Field({label: "Status", name: "status", value: b.status || "", options: [["", UNMARKED], ...Object.entries(STATUS)]}), done = Field({label: "Finished on", name: "finished_on", value: b.finished_on || "", placeholder: "2026 or 2026-12 is fine"});
-  const comment = Field({label: "Comment", name: "comment", rows: 3, wide: true, value: b.comment || "", placeholder: "One line is enough. It helps most when you look back."});
+  const comment = Field({label: "Notes", name: "comment", rows: 4, wide: true, value: b.comment || "", placeholder: "One line is enough. It helps most when you look back."});
   status.lastChild.addEventListener("change", e => { const f = done.lastChild; if (e.target.value === "finished" && !f.value) { const t = new Date(); f.value = [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(x => String(x).padStart(2, "0")).join("-"); comment.lastChild.focus(); } });
   const save = Button({label: "Save", kind: "main", type: "submit"});
   const form = el("form", {onsubmit: async e => {
@@ -121,21 +238,23 @@ function BookDetail({book: b, files = [], hints = [], reader, sendLabel = "Send 
     save.disabled = true;
     if (Object.keys(ch).length && onsave && await onsave(ch) === false) { save.disabled = false; return; }
     d.close();
-  }}, el("div", {class: "bl-form"}, status, done,
+  }}, lock(el("fieldset", null, el("div", {class: "bl-form"}, status, done,
     Field({label: "Rating (0–10)", name: "rating", type: "number", value: b.rating ?? ""}), Field({label: "Genres, separated by commas", name: "genre", value: b.genre || ""}), !(reader && reader.live) && Field({label: "Read up to, such as 16% Chapter 3", name: "progress", wide: true, value: b.progress || ""}), comment,
     el("details", {class: "wide bl-more"}, el("summary", null, "Edit title and author"), el("div", {class: "bl-form"}, Field({label: "Title", name: "title", value: b.title}), Field({label: "Author", name: "author", value: b.author || ""})))),
-    el("div", {class: "bl-acts"}, save, Button({label: sendLabel, disabled: !canSend, onclick: e => onsend && onsend(e.currentTarget)}), onplain && Button({label: "Send original", disabled: !canSend, onclick: e => onplain(e.currentTarget)}), reader && el("a", {class: "bl-link", href: reader.href}, reader.label), onremove && Button({label: b.removed ? "Put back" : "Remove", kind: "quiet end", onclick: onremove})), hints.map(h => el("p", {class: "bl-hint"}, h)));
-  d.append(el("button", {class: "bl-x", type: "button", "aria-label": "Close", onclick: () => d.close()}, icon("close")), el("div", {class: "bl-dbody"}, BookCover(b), el("div", null, el("h2", {lang: b.lang}, b.title), el("p", {class: "bl-hint"}, [b.author, LANG[b.lang], b.read_on].filter(Boolean).join(" · ")), form,
-    reader && el("details", {class: "bl-files"}, el("summary", null, `Close-reading chapters (${reader.pages.length})`), el("ul", null, reader.pages.map(x => el("li", null, el("a", {class: "bl-link", href: x.href, lang: b.lang}, x.title))))), oncover && CoverForm({onsubmit: oncover}), files.length > 0 && FileList({files, open: filesOpen}), notes && el("details", {class: "bl-files"}, el("summary", null, "Reading notes"), el("div", {class: "bl-notes"}, notes)))));
+    el("div", {class: "bl-acts"}, save, Button({label: sendLabel, disabled: !canSend, onclick: e => onsend && onsend(e.currentTarget)}), onplain && Button({label: "Send original", disabled: !canSend, onclick: e => onplain(e.currentTarget)}), reader && el("a", {class: "bl-link", href: reader.href}, reader.label), onremove && Button({label: b.removed ? "Put back" : "Remove", kind: "quiet end", onclick: onremove})))), hints.map(h => el("p", {class: "bl-hint"}, h)));
+  d.append(el("button", {class: "bl-x", type: "button", "aria-label": "Close", onclick: () => d.close()}, icon("close")), el("div", {class: "bl-dbody"}, BookCover(b), el("div", null, el("h2", {lang: b.lang}, b.title), el("p", {class: "bl-hint"}, [b.author, LANG[b.lang], b.read_on].filter(Boolean).join(" · ")),
+    hl && hl.onopen && el("p", {class: "bl-hl-link"}, textBtn(hl.count > 0 ? `Notes and ${hl.count} quote${hl.count > 1 ? "s" : ""}` : "Notes and quotes", hl.onopen)), form,
+    hl && hl.onimport && el("details", {class: "bl-files"}, el("summary", null, "Import quotes"), ImportHighlights({onimport: hl.onimport, multiple: false})),
+    reader && el("details", {class: "bl-files"}, el("summary", null, `Close-reading chapters (${reader.pages.length})`), el("ul", null, reader.pages.map(x => el("li", null, el("a", {class: "bl-link", href: x.href, lang: b.lang}, x.title))))), oncover && CoverForm({onsubmit: oncover}), files.length > 0 && FileList({files, open: filesOpen}))));
   let down; d.addEventListener("mousedown", e => { down = e.target; }); d.addEventListener("click", e => { if (e.target === d && down === d) d.close(); });
   d.addEventListener("close", () => onclose && onclose());
   return d;
 }
 const Toast = ({text, action, onaction}) => el("div", {class: "bl-toast", role: "status"}, text, action && el("button", {class: "bl-undo", type: "button", onclick: onaction}, action));
-/** items: [{label, danger, onclick}]; at: {x, y} in the window. Closes on a choice, Esc, a click elsewhere, or scrolling. */
+/** items: [{label, danger, disabled, onclick}]; at: {x, y} in the window. Closes on a choice, Esc, a click elsewhere, or scrolling. */
 function ContextMenu({label, items, at, onclose}) {
-  const back = document.activeElement, m = el("div", {class: "bl-ctx", role: "menu", "aria-label": label}, items.map(i => el("button", {type: "button", role: "menuitem", tabindex: -1, class: i.danger && "danger", onclick: () => { close(); i.onclick(); }}, i.label)));
-  const B = [...m.children], out = e => { if (!m.contains(e.target)) close(); };
+  const back = document.activeElement, m = el("div", {class: "bl-ctx", role: "menu", "aria-label": label}, items.map(i => el("button", {type: "button", role: "menuitem", tabindex: -1, disabled: i.disabled, class: i.danger && "danger", onclick: () => { close(); i.onclick(); }}, i.label)));
+  const B = [...m.children].filter(x => !x.disabled), out = e => { if (!m.contains(e.target)) close(); };
   function close(refocus) { if (!m.isConnected) return; m.remove(); removeEventListener("pointerdown", out, true); removeEventListener("scroll", close, true); removeEventListener("resize", close); if (refocus === true && back) back.focus({preventScroll: true}); onclose && onclose(); }
   m.addEventListener("keydown", e => {
     const d = {ArrowDown: 1, ArrowUp: -1}[e.key];
@@ -163,7 +282,7 @@ const Pattern = ({item, find, onopen}) => { const q = item.quote, b = q && find(
 const Question = ({text, onpick}) => el("button", {class: "bl-question", type: "button", onclick: () => onpick(text)}, el("span", null, text), el("b", null, "Discuss"));
 const day = s => { const d = new Date(s); return d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? "" : " " + d.getFullYear()); };
 /** Under a model-written page: when, what changed, and a way to have it written again. */
-const Freshness = ({at, changed, busy, error, onrefresh}) => el("p", {class: "bl-fresh"}, el("span", {role: "status"}, busy ? "The model is reading your records again." : [at && "Updated " + day(at) + ".", changed].filter(Boolean).join(" ")), error && !busy && el("span", {class: "bl-bad"}, "Not updated: " + error + "."), !busy && onrefresh && el("button", {class: "bl-textbtn", type: "button", "data-k": "refresh", onclick: onrefresh}, at ? "Read again" : "Read this shelf"));
+const Freshness = ({at, changed, busy, error, onrefresh}) => el("p", {class: "bl-fresh"}, el("span", {role: "status"}, busy ? "The model is reading your records again." : [at && "Updated " + day(at) + ".", changed].filter(Boolean).join(" ")), error && !busy && el("span", {class: "bl-bad"}, "Not updated: " + error + "."), !busy && onrefresh && writeBtn(at ? "Read again" : "Read this shelf", onrefresh, "refresh"));
 /** The top of a category: the idea in a paragraph; the patterns behind it on request. */
 function CategoryReading({reading: r, fallback, busy, error, open, ontoggle, find, onopen, onrefresh, ondiscuss}) {
   if (!r) return el("div", {class: "bl-reading"}, fallback && el("p", {class: "bl-summary"}, fallback), (busy || error || onrefresh) && Freshness({busy, error, onrefresh}));
@@ -177,38 +296,39 @@ function Discussion({talk, busy, error, input, find, onopen, onsay, ondelete, op
   const first = talk.turns.find(t => t.who === "you") || talk.turns[0], last = talk.turns[talk.turns.length - 1];
   return el("details", {class: "bl-talk", open, ontoggle: e => ontoggle(e.target.open)}, el("summary", {"data-k": "talk:" + talk.id}, el("span", {class: "n"}, (talk.turns[0].who !== "you" ? talk.turns[0] : first).text), el("span", {class: "bl-count"}, day(talk.updated))),
     el("div", {class: "bl-turns"}, talk.turns.map(t => el("div", {class: "bl-turn " + (t.who === "you" ? "you" : "assistant")}, el("b", null, t.who === "you" ? "You" : "Assistant"), t.text.split(/\n+/).map(p => el("p", null, p)), t.books && BookRow({ids: t.books, find, onopen})))),
-    busy ? el("p", {class: "bl-hint", role: "status"}, "The model is going through your notes…") : last.who === "you" ? el("p", {class: "bl-hint"}, error ? "No answer: " + error + ". " : "Not answered yet. ", onsay && el("button", {class: "bl-textbtn", type: "button", onclick: () => onsay("")}, "Ask again")) : null,
-    !busy && last.who !== "you" && input, !busy && el("button", {class: "bl-textbtn quiet", type: "button", onclick: ondelete}, "Delete discussion"));
+    busy ? el("p", {class: "bl-hint", role: "status"}, "The model is going through your notes…") : last.who === "you" ? el("p", {class: "bl-hint"}, error ? "No answer: " + error + ". " : "Not answered yet. ", onsay && writeBtn("Ask again", () => onsay(""))) : null,
+    !busy && last.who !== "you" && input, !busy && lock(el("button", {class: "bl-textbtn quiet", type: "button", onclick: ondelete}, "Delete discussion")));
 }
 /** Text box and button. The element is kept between redraws, so an update never takes away what is being typed. */
 function Composer({label, placeholder, action = "Ask", onsend}) {
-  const t = el("textarea", {rows: 3, "aria-label": label, placeholder, "data-k": "say:" + label}), b = Button({label: action, kind: "main", type: "submit"});
+  const t = lock(el("textarea", {rows: 3, "aria-label": label, placeholder, "data-k": "say:" + label})), b = lock(Button({label: action, kind: "main", type: "submit"}));
   const f = el("form", {class: "bl-composer", onsubmit: async e => { e.preventDefault(); const v = t.value.trim(); if (!v || b.disabled) return; b.disabled = true; if (await onsend(v) !== false) t.value = ""; b.disabled = false; }}, t, b);
   t.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } }); f.box = t; return f;
 }
 
 /** The whole shelf. One choice per group; choices in different groups combine. `keepInUrl` puts them in the address, so Back works. The element has update(books). */
-function LibraryPage({books: all, summaries = {}, analysis = null, value, view = "gallery", onopen, menu: itemsFor, keepInUrl, onrefresh, onsay, ondrop}) {
+function LibraryPage({books: all, summaries = {}, analysis = null, value, view = "gallery", onopen, menu: itemsFor, keepInUrl, onrefresh, onsay, ondrop, highlights = null}) {
   let books = all, topic = null, closer = false;          // topic: the question being answered in Explore, {text, cat}
   const talking = new Set(), boxes = new Map(), find = id => all.find(b => b.id === id && sectionOf(b) !== "removed");
   const boxOf = (id, make) => { if (!boxes.has(id)) boxes.set(id, make()); return boxes.get(id); };
-  const F = {home: "", status: "", cat: "", lang: "", q: "", sort: "finished", view}, open = new Set(), SORT = {finished: "Recently finished", title: "Title", author: "Author", rating: "Rating"};
+  const passages = new Map();                              // pages of notes: book id → {n, text, el, error}; kept, so that a redraw does not lose what is being typed
+  const F = {home: "", book: "", status: "", cat: "", lang: "", q: "", sort: "finished", view}, open = new Set(), SORT = {finished: "Recently finished", title: "Title", author: "Author", rating: "Rating"};
   const side = el("div", {class: "bl-side"}), head = el("div"), body = el("div"), tabs = el("div"), dlg = el("div");
   const fold = s => (s || "").normalize("NFKC").toLowerCase(), cmp = new Intl.Collator("zh-CN", {numeric: true}).compare;
   const pass = (b, skip) => (skip === "status" || !F.status || stateOf(b) === F.status) && (skip === "cat" || !F.cat || inCat(b, F.cat)) && (skip === "lang" || !F.lang || langOf(b) === F.lang) && (!F.q.trim() || fold([b.title, b.author, b.also, b.comment].join(" ")).includes(fold(F.q.trim())));
   const count = (g, t) => books.filter(b => pass(b, g) && t(b)).length;
   const kidsOf = c => (c === OTHER ? [...new Set(books.flatMap(genres))].filter(g => catOf(g) === "other") : c.genres).map(g => [g, count("cat", b => genres(b).includes(g))]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   const show = b => { if (onopen) return onopen(b); const d = BookDetail({book: b, hints: ["This is a sample. Nothing is saved or sent."]}); dlg.replaceChildren(d); d.showModal(); };
-  const read = () => { const p = new URLSearchParams(keepInUrl ? location.hash.slice(1) : ""), g = k => p.get(k) || ""; Object.assign(F, {home: g("home"), status: g("status"), cat: g("cat").replace(/\/(.+)$/, (m, x) => "/" + (GENRE_EN[x] || x)), lang: g("lang"), q: g("q"), sort: SORT[g("sort")] ? g("sort") : "finished", view: VIEWS[g("view")] ? g("view") : view}); };
+  const read = () => { const p = new URLSearchParams(keepInUrl ? location.hash.slice(1) : ""), g = k => p.get(k) || ""; Object.assign(F, {home: g("home"), book: g("book"), status: g("status"), cat: g("cat").replace(/\/(.+)$/, (m, x) => "/" + (GENRE_EN[x] || x)), lang: g("lang"), q: g("q"), sort: SORT[g("sort")] ? g("sort") : "finished", view: VIEWS[g("view")] ? g("view") : view}); };
   const write = push => { if (!keepInUrl) return; const p = new URLSearchParams(Object.entries(F).filter(([k, v]) => v && !(k === "sort" && v === "finished") && !(k === "view" && v === view))), u = "#" + p; if (u !== (location.hash || "#")) history[push ? "pushState" : "replaceState"](null, "", u === "#" ? location.pathname : u); };
-  const go = ch => { Object.assign(F, {home: SECTION[F.home] ? F.home : ""}, ch); side.classList.remove("open"); menu.setAttribute("aria-expanded", "false"); write(true); draw(); if (keepInUrl) scrollTo(0, 0); };
+  const go = ch => { Object.assign(F, {home: SECTION[F.home] ? F.home : "", book: ""}, ch); side.classList.remove("open"); menu.setAttribute("aria-expanded", "false"); write(true); draw(); if (keepInUrl) scrollTo(0, 0); };
   const none = {status: "", cat: "", lang: "", q: ""};
   const pick = (g, id) => go(g === "home" ? Object.assign({}, none, {home: id === "all" ? "" : id}) : {[g]: F[g] === id ? "" : id});
-  const search = SearchField({oninput: v => { F.q = v; if (F.home === "browse" || F.home === "explore") F.home = ""; write(false); draw(); }}), box = search.querySelector("input");
+  const search = SearchField({oninput: v => { F.q = v; if (["browse", "explore", "highlights"].includes(F.home)) F.home = F.book = ""; write(false); draw(); }}), box = search.querySelector("input");
   const sorter = el("select", {class: "bl-sort", "aria-label": "Sort by", onchange: e => { F.sort = e.target.value; write(false); draw(); }}, Object.entries(SORT).map(([v, t]) => el("option", {value: v}, t)));
   const menu = Button({label: "Browse and filter", onclick: () => menu.setAttribute("aria-expanded", String(side.classList.toggle("open")))}); menu.classList.add("bl-menu"); menu.setAttribute("aria-expanded", "false");
   side.append(el("p", {class: "bl-brand"}, "Library"), menu, el("div"));
-  const discuss = (text, cat) => { topic = {text, cat}; if (F.home !== "explore") go(Object.assign({}, none, {home: "explore"})); else draw(); const f = boxes.get("new"); f.scrollIntoView({block: "center"}); f.box.focus({preventScroll: true}); };
+  const discuss = (text, cat) => { topic = {text, cat}; if (F.home !== "explore") go(Object.assign({}, none, {home: "explore"})); else draw(); const f = boxes.get("new"); f.scrollIntoView({block: "center"}); if (!LOCKED) f.box.focus({preventScroll: true}); };
   function explorePage() {
     const C = analysis, r = C.readings.explore, is = k => C.busy.includes(k), item = i => Pattern({item: i, find, onopen: show});
     const ask = boxOf("new", () => Composer({label: "Ask about your reading", placeholder: "Why do I keep leaving biographies unfinished? Any language is fine.", onsend: async text => { const id = await onsay({text, about: topic && topic.text, cat: topic && topic.cat}); if (!id) return false; topic = null; talking.add(id); draw(); }}));
@@ -220,8 +340,20 @@ function LibraryPage({books: all, summaries = {}, analysis = null, value, view =
         C.ready && topic && el("div", {class: "bl-topic"}, el("p", null, topic.text), el("button", {class: "bl-textbtn", type: "button", onclick: () => { topic = null; draw(); }}, "Ask something else")), C.ready && ask,
         C.talks.map(t => Discussion({talk: t, busy: is("talk:" + t.id), error: C.errors["talk:" + t.id], find, onopen: show, open: talking.has(t.id), ontoggle: o => o ? talking.add(t.id) : talking.delete(t.id), onsay: C.ready ? text => onsay({id: t.id, text}) : null, ondelete: () => ondrop(t.id),
           input: C.ready && boxOf(t.id, () => Composer({label: "Reply in discussion " + t.id, placeholder: "Reply", action: "Reply", onsend: async text => !!await onsay({id: t.id, text})}))}))),
-      C.ready && el("p", {class: "bl-hint"}, "The model uses your ratings, comments and notes. Its readings can be wrong.",
+      C.ready && el("p", {class: "bl-hint"}, "The model uses your ratings, notes and quotes. Its readings can be wrong.",
         C.costIncomplete ? (C.spent ? ` Tracked costs this month: about $${C.spent.toFixed(2)}. See your provider for other charges.` : " Check your provider for any charges.") : C.spent > 0 && ` Estimated cost this month: $${C.spent.toFixed(2)}.`));
+  }
+  const kept = b => [b.comment && "Notes", b.highlights > 0 && `${b.highlights} quote${b.highlights > 1 ? "s" : ""}`].filter(Boolean).join(" · ");
+  const openHighlights = b => go(Object.assign({}, none, {home: "highlights", book: b ? String(b.id) : ""})), withHl = () => all.filter(b => (b.highlights || b.comment || b.notes) && sectionOf(b) !== "removed").sort((a, b) => cmp(a.title, b.title));
+  function highlightsPage(b) {
+    if (!b) return el("div", null, highlights.onimport && boxOf("import", () => ImportHighlights({onimport: highlights.onimport})), el("div", {class: "bl-hl-books"}, withHl().map(x => el("button", {class: "bl-tick", type: "button", "data-k": "hl:" + x.id, onclick: () => openHighlights(x)}, BookCover(x), el("span", null, el("span", {class: "bl-t", lang: x.lang}, x.title), el("span", {class: "bl-why"}, x.author), el("span", {class: "bl-why"}, kept(x)))))));
+    let p = passages.get(b.id); const H = highlights, n = b.highlights || 0, text = b.comment || "";
+    if (!p || p.n !== n || p.text !== text) { p = {n, text, el: p && p.el}; const mine = p; passages.set(b.id, p); Promise.resolve(H.load(b)).then(x => {
+      p.el = BookNotes({notes: text, quotes: x.items, reference: x.reference, lang: b.lang,
+        onnotes: H.onnotes && (async v => { await H.onnotes(b, v); find(b.id).comment = mine.text = v; draw(); }),
+        onquote: H.onquote && (async (h, ch) => { const r = await H.onquote(b, h, ch); if ("gone" in ch) { find(b.id).highlights = mine.n += ch.gone ? -1 : 1; draw(); } return r; }),
+        onadd: H.onadd && (async v => { const r = await H.onadd(b, v); find(b.id).highlights = mine.n += 1; draw(); return r; })}); }, e => { p.error = e.message; }).then(() => { if (F.book === String(b.id) && passages.get(b.id) === mine) draw(); }); }
+    return p.error ? EmptyState({title: "Cannot read the notes", text: p.error, action: "Try again", onaction: () => { passages.delete(b.id); draw(); }}) : p.el || el("p", {class: "bl-hint", role: "status"}, "Loading…");
   }
   const root = el("div", {class: "bl bl-app"}, el("div", {class: "bl-shell"}, side, el("main", {class: "bl-main"}, head, el("div", {class: "bl-tools"}, tabs, search, sorter), body)), dlg);
   if (itemsFor) root.addEventListener("contextmenu", e => {      // right-click, or the menu key on a focused book
@@ -234,9 +366,9 @@ function LibraryPage({books: all, summaries = {}, analysis = null, value, view =
     if (box.value !== F.q) box.value = F.q;
     sorter.value = F.sort;
     const sec = SECTION[F.home] ? F.home : "book"; books = all.filter(b => sectionOf(b) === sec);
-    const explore = F.home === "explore" && !!analysis, browse = F.home === "browse" || F.home === "explore" && !analysis, any = F.status || F.cat || F.lang || F.q.trim(), cats = [...CATS.filter(c => c.id !== "comics" || books.some(b => catsOf(b).includes("comics"))), ...(books.some(b => catsOf(b).includes("other")) ? [OTHER] : [])];
-    side.lastChild.replaceWith(SideNav({value: Object.assign({}, F, {home: explore || browse || sec !== "book" ? F.home : any ? "-" : "all"}), open, onpick: pick, groups: [
-      {id: "home", items: [{id: "all", label: "All books", count: all.filter(b => sectionOf(b) === "book").length}, {id: "browse", label: "Browse categories"}, analysis && {id: "explore", label: "Explore"}].filter(Boolean)},
+    const hl = F.home === "highlights" && !!highlights, hb = hl && F.book ? find(+F.book) : null, explore = F.home === "explore" && !!analysis, browse = F.home === "browse" || F.home === "explore" && !analysis, any = F.status || F.cat || F.lang || F.q.trim(), cats = [...CATS.filter(c => c.id !== "comics" || books.some(b => catsOf(b).includes("comics"))), ...(books.some(b => catsOf(b).includes("other")) ? [OTHER] : [])];
+    side.lastChild.replaceWith(SideNav({value: Object.assign({}, F, {home: hl || explore || browse || sec !== "book" ? F.home : any ? "-" : "all"}), open, onpick: pick, groups: [
+      {id: "home", items: [{id: "all", label: "All books", count: all.filter(b => sectionOf(b) === "book").length}, {id: "browse", label: "Browse categories"}, analysis && {id: "explore", label: "Explore"}, highlights && {id: "highlights", label: "Notes and quotes"}].filter(Boolean)},
       {id: "home", label: "Set apart", items: Object.entries(SECTION).map(([id, label]) => ({id, label, count: all.filter(b => sectionOf(b) === id).length})).filter(x => x.count || F.home === x.id)},
       sec === "book" && {id: "cat", label: "Categories", items: cats.map(c => ({id: c.id, label: c.label, cat: c.id, count: count("cat", b => inCat(b, c.id)), children: kidsOf(c).map(([g, n]) => ({id: c.id + "/" + g, label: g, count: n}))}))},
       {id: "status", label: "Status", items: Object.entries(Object.assign({}, STATUS, {none: UNMARKED})).map(([id, label]) => ({id, label, status: id, count: count("status", b => stateOf(b) === id)}))},
@@ -245,18 +377,19 @@ function LibraryPage({books: all, summaries = {}, analysis = null, value, view =
     const cid = F.cat.split("/")[0], C = cats.find(c => c.id === cid), sname = STATUS[F.status] || F.status && UNMARKED;
     const L = books.filter(b => pass(b)).sort({title: (a, b) => cmp(a.title, b.title), author: (a, b) => cmp(a.author || "\uffff", b.author || "\uffff") || cmp(a.title, b.title), rating: (a, b) => (b.rating || 0) - (a.rating || 0) || cmp(a.title, b.title),
       finished: (a, b) => (b.finished_on || "").localeCompare(a.finished_on || "") || (b.status === "finished") - (a.status === "finished") || cmp(a.title, b.title)}[F.sort]);
-    const cols = F.status ? [F.status] : ["want", "reading", "finished"], board = !browse && !explore && F.view === "board", on = board ? L.filter(b => cols.includes(stateOf(b))).length : L.length;
-    const title = explore ? "Explore" : browse ? "Browse categories" : sec !== "book" ? SECTION[sec] : C ? C.label : F.status ? sname : F.lang ? LANG[F.lang] : F.q.trim() ? "Search results" : "All books";
-    const tok = browse || explore ? [] : [(C || sec !== "book") && F.status && ["status", sname], (C || F.status || sec !== "book") && F.lang && ["lang", LANG[F.lang]]].filter(Boolean);
-    head.replaceChildren(el("div", {class: "bl-head"}, el("h1", null, title), el("span", {class: "bl-count", role: "status"}, explore ? "" : browse ? `${cats.length} categories` : on < L.length ? `${on} of ${plural(L.length)} on the board` : plural(L.length)), tok.length > 0 && el("span", {class: "bl-line"}, tok.map(([g, t]) => FilterToken({label: t, onremove: () => pick(g, F[g])})))),
+    const cols = F.status ? [F.status] : ["want", "reading", "finished"], board = !browse && !explore && !hl && F.view === "board", on = board ? L.filter(b => cols.includes(stateOf(b))).length : L.length;
+    const title = hb ? hb.title : hl ? "Notes and quotes" : explore ? "Explore" : browse ? "Browse categories" : sec !== "book" ? SECTION[sec] : C ? C.label : F.status ? sname : F.lang ? LANG[F.lang] : F.q.trim() ? "Search results" : "All books";
+    const tok = browse || explore || hl ? [] : [(C || sec !== "book") && F.status && ["status", sname], (C || F.status || sec !== "book") && F.lang && ["lang", LANG[F.lang]]].filter(Boolean);
+    head.replaceChildren(el("div", {class: "bl-head"}, el("h1", {lang: hb && hb.lang}, title), el("span", {class: "bl-count", role: "status"}, hb ? "" : hl ? plural(withHl().length) : explore ? "" : browse ? `${cats.length} categories` : on < L.length ? `${on} of ${plural(L.length)} on the board` : plural(L.length)), tok.length > 0 && el("span", {class: "bl-line"}, tok.map(([g, t]) => FilterToken({label: t, onremove: () => pick(g, F[g])})))),
+      ...(hb ? [el("p", {class: "bl-fresh"}, el("span", null, hb.author), textBtn("Open book", () => show(hb)), textBtn("All notes and quotes", () => openHighlights()))] : []),
       ...(explore ? [el("div", {class: "bl-reading"}, el("p", {class: "bl-summary"}, analysis.readings.explore ? analysis.readings.explore.opening : analysis.ready ? "The model has yet to read the whole library." : analysis.setupError || "To turn on readings, choose a model in config.json. If your provider requires a key, run ./bl llm-setup."),
         (analysis.ready || analysis.readings.explore) && Freshness({at: (analysis.readings.explore || {}).at, changed: (analysis.readings.explore || {}).changed, busy: analysis.busy.includes("explore"), error: analysis.errors.explore, onrefresh: analysis.ready ? () => onrefresh("explore") : null}))] : []),
-      ...(C && !browse && !explore && F.cat === cid && (summaries[cid] || analysis) ? [CategoryReading({reading: analysis && analysis.readings[cid], fallback: summaries[cid], busy: analysis && analysis.busy.includes(cid), error: analysis && analysis.errors[cid], open: closer, ontoggle: o => { closer = o; }, find, onopen: show, onrefresh: analysis && analysis.ready && C !== OTHER ? () => onrefresh(cid) : null, ondiscuss: analysis && analysis.ready ? q => discuss(q, cid) : null})] : []),
-      ...(C && !browse && !explore ? [el("div", {class: "bl-sub"}, GenreChips({cat: cid, value: F.cat, items: [[cid, "All", count("cat", b => inCat(b, cid))], ...kidsOf(C).map(([g, n]) => [cid + "/" + g, g, n])], onpick: id => go({cat: id})}))] : []),
+      ...(C && !browse && !explore && !hl && F.cat === cid && (summaries[cid] || analysis) ? [CategoryReading({reading: analysis && analysis.readings[cid], fallback: summaries[cid], busy: analysis && analysis.busy.includes(cid), error: analysis && analysis.errors[cid], open: closer, ontoggle: o => { closer = o; }, find, onopen: show, onrefresh: analysis && analysis.ready && C !== OTHER ? () => onrefresh(cid) : null, ondiscuss: analysis && analysis.ready ? q => discuss(q, cid) : null})] : []),
+      ...(C && !browse && !explore && !hl ? [el("div", {class: "bl-sub"}, GenreChips({cat: cid, value: F.cat, items: [[cid, "All", count("cat", b => inCat(b, cid))], ...kidsOf(C).map(([g, n]) => [cid + "/" + g, g, n])], onpick: id => go({cat: id})}))] : []),
       ...(sec === "removed" ? [el("p", {class: "bl-hint"}, "At the next sync (./bl clear) their records are deleted, and files in managed folders move to the folder for removed books. Until then, open or right-click a book to put it back.")] : []));
-    tabs.replaceChildren(ViewTabs({value: F.view, onpick: v => go({view: v})})); tabs.hidden = sorter.hidden = browse || explore; root.classList.toggle("exploring", explore);
+    tabs.replaceChildren(ViewTabs({value: F.view, onpick: v => go({view: v})})); tabs.hidden = sorter.hidden = browse || explore || hl; root.classList.toggle("exploring", explore || hl);
     const covered = B => [...B].sort((a, b) => !!b.cover - !!a.cover);
-    body.replaceChildren(explore ? explorePage() : browse ? el("div", {class: "bl-tiles"}, cats.map(c => ({c, B: books.filter(b => inCat(b, c.id))})).filter(x => x.B.length).map(({c, B}) => ShelfTile({cat: c.id, count: B.length, top: kidsOf(c).slice(0, 4).map(x => x[0]), books: covered(B), onopen: id => pick("cat", id)})))
+    body.replaceChildren(hl ? highlightsPage(hb) : explore ? explorePage() : browse ? el("div", {class: "bl-tiles"}, cats.map(c => ({c, B: books.filter(b => inCat(b, c.id))})).filter(x => x.B.length).map(({c, B}) => ShelfTile({cat: c.id, count: B.length, top: kidsOf(c).slice(0, 4).map(x => x[0]), books: covered(B), onopen: id => pick("cat", id)})))
       : !L.length ? EmptyState({action: "Clear filters", onaction: () => go(none)})
       : board && !on ? EmptyState({title: "None of these are on the board", text: "The board holds books you want to read, are reading or have finished.", action: "Open gallery", onaction: () => go({view: "gallery"})})
       : F.view === "list" ? BookList({books: L, onopen: show}) : board ? Board({books: L, onopen: show, columns: cols}) : el("div", {class: "bl-grid"}, L.map(b => BookCard({book: b, onopen: show}))));
@@ -265,24 +398,28 @@ function LibraryPage({books: all, summaries = {}, analysis = null, value, view =
   read(); Object.assign(F, value);
   if (keepInUrl) addEventListener("popstate", () => { read(); draw(); });
   root.update = (B, T, C) => { all = B; summaries = T || summaries; if (C !== undefined) analysis = C; draw(); };
+  root.openHighlights = openHighlights;
   draw(); return root;
 }
-window.Booklib = {LibraryPage, SideNav, ShelfTile, GenreChips, FilterToken, ViewTabs, SearchField, BookCover, BookCard, BookList, Board, StatusLabel, GenreTag, Rating, Progress, Button, Field, CoverForm, FileList, BookDetail, Pattern, Question, CategoryReading, Discussion, Composer, ContextMenu, ConfirmDialog, Toast, EmptyState, CATS, STATUS, LANG};
+window.Booklib = {LibraryPage, SideNav, ShelfTile, GenreChips, FilterToken, ViewTabs, SearchField, BookCover, BookCard, BookList, Board, StatusLabel, GenreTag, Rating, Progress, Button, Field, CoverForm, FileList, BookDetail, Highlight, HighlightList, NoteList, BookNotes, Writer, ImportHighlights, Pattern, Question, CategoryReading, Discussion, Composer, ContextMenu, ConfirmDialog, Toast, EmptyState, CATS, STATUS, LANG};
 })();
 
 /* ---- The app: data, saving, sending. Everything above is the design system's bundle. ---- */
 (function () {
 "use strict";
 const {LibraryPage, BookDetail, ConfirmDialog, Toast, EmptyState} = window.Booklib;
+const LOCKED = !!window.BooklibSettings.readOnly;
 const ISSUE = {"no-language": "no language tag", "wrong-language": "wrong language tag", "missing-file": "lists a file that is not there", "bad-spine": "chapter order is broken", "no-chapters": "no text",
   "not-utf8": "not UTF-8", malformed: "broken chapter code", "dead-toc": "dead links in contents", "missing-image": "missing image", drm: "encrypted (DRM)"};
 const COVER = [["paste an Amazon", "paste an Amazon link, an ISBN or an Amazon image address"], ["Amazon has no picture", "Amazon has no cover for this edition"], ["under 1000 high", "the picture is too small; try another edition"], ["shape of a book cover", "the picture is not shaped like a book cover"],
   ["encrypted", "this EPUB is encrypted and cannot be changed"], ["did not pass", "the new EPUB did not pass the check; the original is untouched"], ["HTTP Error", "the picture did not download"], ["urlopen", "the picture did not download"]];
-const main = document.querySelector("#app"), STATUS = window.Booklib.STATUS;
+const main = document.querySelector("#app"); if (LOCKED) main.classList.add("locked");
+const STATUS = window.Booklib.STATUS;
 let S = {books: []}, AI = null, page, dlg, tt, poll;
 
 async function api(path, body) {
-  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  if (LOCKED && body) throw new Error("this copy is read-only");      // it is a folder of files: the server's answers, saved beside the page
+  const r = await fetch(LOCKED ? path.slice(1) + ".json" : path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
   const j = await r.json().catch(() => ({error: "the server did not answer"}));
   if (!r.ok) throw new Error(j.error);
   return j;
@@ -292,16 +429,16 @@ function toast(text, action, onaction) {
   const t = Toast({text, action, onaction: () => { t.remove(); onaction(); }}); (dlg && dlg.open ? dlg : main).append(t);  // an open dialog covers the page, toast included
   tt = setTimeout(() => t.remove(), action ? 8000 : 4500);
 }
-const marked = b => !!(b.status || b.rating || b.comment || b.notes || b.notes_md);
+const marked = b => !!(b.status || b.rating || b.comment || b.highlights || b.notes || b.notes_md);
 /** Off the shelf until the next sync, which may move the file away. Only a book with a reading record asks first. */
 async function remove(b, back) {
   const sure = !back && marked(b);
-  if (sure && !await ConfirmDialog({title: b.title, lang: b.lang, action: "Remove", text: ["This book has a reading record: " + [STATUS[b.status], b.finished_on, b.rating && b.rating + "/10", b.comment && "a comment", (b.notes || b.notes_md) && "notes"].filter(Boolean).join(", ") + ".",
+  if (sure && !await ConfirmDialog({title: b.title, lang: b.lang, action: "Remove", text: ["This book has a reading record: " + [STATUS[b.status], b.finished_on, b.rating && b.rating + "/10", b.comment && "notes", b.highlights && "quotes", (b.notes || b.notes_md) && "imported notes"].filter(Boolean).join(", ") + ".",
     "At the next sync the record is deleted and it leaves your statistics. " + (b.moves ? "Its file moves to the folder for removed books." : "Its file stays where it is.") + " You can put it back until then."]}).ask(main)) return false;
   try { await api(`/api/book/${b.id}/remove`, back ? {back: true} : {sure}); } catch (e) { toast((back ? "Not put back: " : "Not removed: ") + e.message); return false; }
   await load(); back ? toast("Put back") : toast(`Removed “${b.title}”`, "Undo", () => remove(b, true)); return true;
 }
-const menuOf = b => [{label: "Open", onclick: () => show(b)}, b.section === "removed" ? {label: "Put back", onclick: () => remove(b, true)} : {label: marked(b) ? "Remove…" : "Remove", danger: true, onclick: () => remove(b)}];
+const menuOf = b => [{label: "Open", onclick: () => show(b)}, b.section === "removed" ? {label: "Put back", onclick: () => remove(b, true)} : {disabled: LOCKED, label: marked(b) ? "Remove…" : "Remove", danger: true, onclick: () => remove(b)}];
 /** YYYY, YYYY-MM or YYYY-MM-DD that exists on the calendar (no 2026-13, no 2026-02-30) */
 function realDate(s) {
   const t = new Date((s + "-01-01").slice(0, 10) + "T00:00:00Z");
@@ -313,10 +450,21 @@ function fileRow(f) {
     issue: f.error ? "Does not open; it may not be a real EPUB" : Object.entries(n).map(([k, c]) => c > 1 ? `${k} ×${c}` : k).join(", ")};
 }
 const DESK = `http://${location.hostname.includes(":") ? `[${location.hostname.replace(/[[\]]/g, "")}]` : location.hostname}:${window.BooklibSettings.companionPort}`;  // the optional companion, which holds the close-reading pages
+const readFile = async f => { if (f.size > 12e6) throw new Error("this file is too large for a notebook export"); return f.text(); };
+/** One exported file, into the book it names or into `id`. */
+async function importOne(f, id, sure) {
+  try {
+    const r = await api("/api/highlights", {text: await readFile(f), book: id, sure});
+    if (!r.book) return {bad: true, text: r.choose.length ? `Which book is “${r.title}”?` : `No book on the shelf fits “${r.title}”. Open the book and import the file there.`, choose: r.choose};
+    await load(); const say = [r.added && `${r.added} added`, r.changed && `${r.changed} updated`].filter(Boolean).join(", ");
+    return {text: `${r.book.title}: ${say || "nothing new"}, ${r.total} in all` + (r.bookmarks ? `. ${r.bookmarks} bookmark${r.bookmarks > 1 ? "s" : ""} without text left out` : "") + (r.words ? `. ${r.words} single word${r.words > 1 ? "s" : ""} marked as stuck left out` : "")};
+  } catch (e) { return {bad: true, text: `${f.name}: ${e.message}`}; }
+}
 async function show(s) {
   let b; try { b = await api("/api/book/" + s.id); } catch (e) { return toast(e.message); }
-  const why = !b.files.length ? "Only a reading record, no book file." : !s.epub ? "No usable EPUB." : !S.mail ? "Mail is not set up. To send from this page, run ./bl kindle-setup once." : b.sends.length ? "Last sent: " + b.sends[0].at.replace("T", " ") : "";
-  const p = s.progress, d = dlg = BookDetail({book: Object.assign({}, b, {cover: s.cover}), files: b.files.map(fileRow), notes: b.notes_md, canSend: !!(S.mail && s.epub),
+  const why = LOCKED ? "Read-only demo: nothing is saved or sent." : !b.files.length ? "Only a reading record, no book file." : !s.epub ? "No usable EPUB." : !S.mail ? "Mail is not set up. To send from this page, run ./bl kindle-setup once." : b.sends.length ? "Last sent: " + b.sends[0].at.replace("T", " ") : "";
+  const p = s.progress, d = dlg = BookDetail({book: Object.assign({}, b, {cover: s.cover}), files: b.files.map(fileRow), canSend: !!(S.mail && s.epub),
+    highlights: {count: b.highlights, onopen: () => { d.close(); page.openHighlights(s); }, onimport: (f, id, sure) => importOne(f, id || s.id, sure)},
     reader: b.reader && {label: b.reader.last ? `Continue reading: ${b.reader.last.title} ${b.reader.last.pct}%` : "Start close reading", href: DESK + (b.reader.last || b.reader.pages[0]).path, live: !!b.reader.last, pages: b.reader.pages.map(x => ({title: x.title, href: DESK + x.path}))},
     sendLabel: s.annotated ? "Send annotated to Kindle" : "Send to Kindle", onplain: s.annotated && b.plain ? btn => send(btn, b.plain, "original") : null,
     hints: [why, p && b.reader && b.reader.last && `Read up to: ${p.text}` + (p.pct != null ? ` (${p.pct}% of the book)` : ""),
@@ -355,7 +503,7 @@ async function show(s) {
 async function readings() {
   let j; try { j = await api("/api/llm"); } catch (e) { j = AI; }
   const changed = JSON.stringify(j) !== JSON.stringify(AI); AI = j; clearTimeout(poll);
-  if (j) poll = setTimeout(() => document.hidden ? readings.later = true : readings(), j.busy.length ? 4000 : 120000);
+  if (j && !LOCKED) poll = setTimeout(() => document.hidden ? readings.later = true : readings(), j.busy.length ? 4000 : 120000);
   if (changed && page) page.update(S.books, S.summaries, AI);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && readings.later) { readings.later = false; readings(); } });
@@ -363,11 +511,15 @@ const readingActions = {
   onrefresh: async key => { try { await api("/api/llm/refresh", {key}); } catch (e) { toast("Not started: " + e.message); } await readings(); },
   onsay: async msg => { try { const r = await api("/api/llm/say", msg); await readings(); return r.id; } catch (e) { toast("Not sent: " + e.message); return null; } },
   ondrop: async id => { if (!await ConfirmDialog({title: "Delete this discussion?", action: "Delete", text: ["What you wrote in it is deleted too. This cannot be undone."]}).ask(main)) return; try { await api("/api/llm/drop", {id}); } catch (e) { toast("Not deleted: " + e.message); } await readings(); }};
+const quoteActions = {
+  load: async b => { const [items, x] = await Promise.all([b.highlights ? api("/api/highlights/" + b.id) : [], b.notes ? api("/api/book/" + b.id) : {}]); return {items, reference: (x.notes_md || "").trim()}; },
+  onnotes: async (b, text) => { await api("/api/book/" + b.id, {comment: text}); },
+  onquote: (b, h, ch) => api("/api/quote/" + h.id, ch), onadd: (b, q) => api("/api/quote", Object.assign({book: b.id}, q)), onimport: importOne};
 async function load() {
   try { S = await api("/api/shelf"); }
   catch (e) { if (page) toast("Cannot read the library: " + e.message); else main.replaceChildren(EmptyState({title: "Cannot read the library", text: e.message, action: "Try again", onaction: load})); return; }
-  S.books.forEach(b => { b.cover = b.cover && "/cover/" + b.cover; });
-  if (page) page.update(S.books, S.summaries); else main.replaceChildren(page = LibraryPage(Object.assign({books: S.books, summaries: S.summaries, analysis: AI, onopen: show, menu: menuOf, keepInUrl: true}, readingActions)));
+  S.books.forEach(b => { b.cover = b.cover && (LOCKED ? `cover/${b.cover}.jpg` : "/cover/" + b.cover); });
+  if (page) page.update(S.books, S.summaries); else main.replaceChildren(page = LibraryPage(Object.assign({books: S.books, summaries: S.summaries, analysis: AI, onopen: show, menu: menuOf, keepInUrl: true, highlights: quoteActions}, readingActions)));
 }
 readings().then(load);
 })();

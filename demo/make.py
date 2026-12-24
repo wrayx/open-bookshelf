@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Make the demo library: real titles in the public domain, everything else invented.
+"""Make the demo library: real titles in the public domain, with invented records.
 
     ./bl demo                     make it and open the shelf on it
     python3 demo/make.py FOLDER   only make it
 
-The EPUBs hold filler, not the books. The covers are drawn here. The reader, their dates, ratings and comments do not exist, and the reading
-pages are samples typed for this file. The demo needs no API key and never calls a model."""
+The EPUBs hold filler, not the books. The covers are drawn here. The quotes are a few short passages, each checked word for word against the
+public-domain text named beside it. The reader, their dates, ratings and notes do not exist, and the reading pages are samples typed for this file. The demo needs no API key and never calls a model."""
 import html, json, os, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
@@ -18,6 +18,7 @@ BOOKS = OUT / "Books"; BOOKS.mkdir(parents=True); MARK.write_text("Made by demo/
 os.environ["BOOKLIB_HOME"] = str(OUT); os.environ.pop("BOOKLIB_DATA", None)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from booklib import backup, llm, db, scan  # noqa: E402
+if os.environ.get("BOOKLIB_DEMO_AT"): db.now = lambda: os.environ["BOOKLIB_DEMO_AT"]        # demo/site.py: the same time on every record
 
 # key, title, author, language, genres, status, rating, finished, comment or progress, cover (pattern, background, ink, accent) or None for the shelf's own cloth cover
 L = [
@@ -48,6 +49,58 @@ L = [
  ("alice", "Alice's Adventures in Wonderland", "Lewis Carroll", "en", "Fantasy", "finished", 7.5, "2025-07", "She is polite to everyone and it gets her nowhere.", ("checks", "#f5efe6", "#22303c", "#c4473a")),
  ("wealth", "The Souls of Black Folk", "W. E. B. Du Bois", "en", "Essays, Sociology", None, None, None, None, None),
 ]
+# Quotes kept from the books: (chapter, passage, liked or stuck or "", what the invented reader wrote on it), in the order of the book.
+QUOTES = {
+ "pride": [   # Project Gutenberg 1342
+  ("Chapter 5", "I could easily forgive his pride, if he had not mortified mine.", "liked", "She says it as a joke, and it is the first half of the book."),
+  ("Chapter 36", "Till this moment, I never knew myself.", "liked", "I had believed Wickham too, so this one was for me as well."),
+  ("Chapter 40", "One has got all the goodness, and the other all the appearance of it.", "", None)],
+ "franken": [   # Project Gutenberg 84
+  ("Chapter 10", "I was benevolent and good; misery made me a fiend.", "stuck", "An explanation or an excuse? I keep changing my mind."),
+  ("Chapter 10", "Listen to me, Frankenstein. You accuse me of murder, and yet you would, with a satisfied conscience, destroy your own creature.", "liked", "The better lawyer of the two."),
+  ("Chapter 15", "Accursed creator! Why did you form a monster so hideous that even you turned from me in disgust?", "", None)],
+ "moby": [   # Project Gutenberg 2701
+  ("Chapter 3", "Better sleep with a sober cannibal than a drunken Christian.", "liked", None),
+  ("Chapter 12", "It is not down in any map; true places never are.", "liked", "The line everybody copies. I copied it too."),
+  ("Chapter 24", "a whale-ship was my Yale College and my Harvard", "", None),
+  ("Chapter 42", "whiteness is not so much a colour as the visible absence of colour", "stuck", "Read this chapter twice. Ask again at the end.")],
+ "holmes": [("Chapter 3", "The world is full of obvious things which nobody by any chance ever observes.", "", None)],   # Project Gutenberg 2852
+ "moon": [("First period, Chapter 6", "It is one of my rules in life, never to notice what I don't understand.", "liked", "Betteredge says out loud what every witness in here does.")],   # Project Gutenberg 155
+ "walden": [   # Project Gutenberg 205
+  ("Economy", "The mass of men lead lives of quiet desperation.", "", "And he can tell, from the next field."),
+  ("Where I Lived, and What I Lived For", "Simplify, simplify.", "", "Once would have been simpler.")],
+ "medit": [("The sixth book", "The best kind of revenge is, not to become like unto them.", "liked", "Easier to copy down than to do.")],   # Project Gutenberg 2680, translated by Meric Casaubon
+ "room": [   # Project Gutenberg 71865
+  (None, "Mrs. Dalloway said she would buy the flowers herself.", "", None),
+  (None, "She had a perpetual sense, as she watched the taxi cabs, of being out, out, far out to sea and alone", "liked", "In the middle of London, in the middle of a good morning."),
+  (None, "it was very, very dangerous to live even one day", "stuck", "Dangerous how? Nothing happens to her until evening.")],
+ "sherl": [   # Project Gutenberg 1952
+  (None, "John laughs at me, of course, but one expects that in marriage.", "", "Of course."),
+  (None, "I am glad my case is not serious!", "", None),
+  (None, "It is so hard to talk with John about my case, because he is so wise, and because he loves me so.", "liked", "The kindest sentence in it, and the one that frightened me.")],
+ "douglass": [   # Project Gutenberg 23
+  ("Chapter 2", "I have often been utterly astonished, since I came to the north, to find persons who could speak of the singing, among slaves, as evidence of their contentment and happiness.", "", None),
+  ("Chapter 10", "You have seen how a man was made a slave; you shall see how a slave was made a man.", "liked", None),
+  ("Chapter 11", "I would keep the merciless slaveholder profoundly ignorant of the means of flight adopted by the slave.", "liked", "So the gap is not modesty. It protects whoever leaves next.")],
+ "alice": [   # Project Gutenberg 11
+  ("Chapter 5", "I can't explain myself, I'm afraid, sir", "liked", "Polite, and it does not help."),
+  ("Chapter 10", "it's no use going back to yesterday, because I was a different person then", "", None)],
+ "kokoro": [   # Aozora Bunko 773
+  ("上 先生と私 · 七", "私は淋しい人間です", "", None),
+  ("上 先生と私 · 十二", "しかし君、恋は罪悪ですよ。解っていますか", "stuck", "罪悪 is a heavy word, and he does not say why. Come back to this after the letter."),
+  ("上 先生と私 · 十四", "自由と独立と己れとに充ちた現代に生れた我々は、その犠牲としてみんなこの淋しみを味わわなくてはならないでしょう", "stuck", None),
+  ("下 先生と遺書 · 四十一", "精神的に向上心のないものは馬鹿だ", "", "He gives K's own words back to him. That is what makes it cruel."),
+  ("下 先生と遺書 · 五十五", "記憶して下さい。私はこんな風にして生きて来たのです。", "liked", "An order, from someone who never gave one.")],
+ "rashomon": [   # Aozora Bunko 127
+  (None, "その髪の毛が、一本ずつ抜けるのに従って、下人の心からは、恐怖が少しずつ消えて行った。", "", "The first change of mind."),
+  (None, "では、己が引剥をしようと恨むまいな。", "liked", "The second. He uses her own argument."),
+  (None, "下人の行方は、誰も知らない。", "", None)],
+ "nahan": [   # Project Gutenberg 27166, here in simplified characters
+  ("孔乙己", "孔乙己是站着喝酒而穿长衫的唯一的人。", "", "一句话就把他放在两边都不要的位置上。"),
+  ("孔乙己", "孔乙己是这样的使人快活，可是没有他，别人也便这么过。", "liked", "“快活”两个字，比骂他还狠。"),
+  ("故乡", "希望本是无所谓有，无所谓无的。这正如地上的路；其实地上本没有路，走的人多了，也便成了路。", "", "大家只引后半句。")],
+ "xiyou": [("第七回", "皇帝轮流做，明年到我家。", "liked", "造反造得这么家常。")],   # Project Gutenberg 23962, here in simplified characters
+}
 FILLER = {"en": "This file belongs to the demo library and stands in for %s by %s. It holds no text of the book; the sentence is repeated so that the shelf can tell the language. ",
           "ja": "このファイルは見本の本棚のために作られたもので、%s（%s）の代わりに置かれています。本文は入っていません。言語を見分けるために同じ文をくり返しています。",
           "zh": "这个文件属于示例书库，用来代替《%s》（%s）。里面没有原书正文，重复同一句话只是为了让书架认出语言。"}
@@ -125,8 +178,11 @@ for key, title, author, lang, genre, status, rating, finished, note, _ in L:
     db.update_book(c, ID[key], {k: v for k, v in ch.items() if v})
     c.execute("UPDATE books SET finished_on=?, finished_src=? WHERE id=?", (finished, finished and "user", ID[key]))
 c.execute("INSERT INTO notes VALUES(?,?,?)", (ID["kokoro"], "review", "Read in two sittings. The first half is a young man watching; the second half is a letter that makes the watching look foolish.\n\nI keep wondering whether 先生 would have written it to someone who could knock on his door."))
+for k, rows in QUOTES.items():
+    for n, (chapter, text, kind, note) in enumerate(rows):
+        c.execute("INSERT INTO highlights(book_id,src,text,note,color,chapter,pos,added) VALUES(?,'kindle',?,?,?,?,?,?)", (ID[k], text, note, {"liked": "blue", "stuck": "pink", "": "yellow"}[kind], chapter, n, db.now()))
 
-quote = lambda k, t: {"book": ID[k], "text": t, "whose": "you"}
+quote = lambda k, t, whose="you": {"book": ID[k], "text": t, "whose": whose}
 ids = lambda *k: [ID[x] for x in k]
 SAMPLE = "Sample text, typed for this demo."
 PAGES = {
@@ -137,6 +193,25 @@ PAGES = {
   "against": {"text": "By this rule Wuthering Heights should have worked: everyone in it is hiding something. But you stopped halfway. Perhaps silence has to be chosen for you to respect it; there it is only a habit.", "books": ids("wuther")},
   "question": "先生 tells the truth only when nobody can reply. Is that honesty, or one more way of hiding?",
   "next": [{"book": ID["ginga"], "why": "Two boys on a train, and one of them knows something he does not say until the end."}], "changed": SAMPLE},
+ "mystery": {"summary": "You come to a mystery for the people telling it, not for the answer. A narrator who misses something holds you longer than a detective who misses nothing.",
+  "threads": [
+   {"title": "The witness interests you more than the crime", "text": "In The Moonstone you saw that nobody telling the story notices themselves in it, and you kept the butler's rule about what he prefers not to notice. The theft does not come up in your notes at all.", "books": ids("moon"), "quote": quote("moon", "It is one of my rules in life, never to notice what I don't understand.", "book")},
+   {"title": "What frightens you is polite", "text": "Nothing in The Yellow Wallpaper jumps out. What you wrote down is a husband who is wise, loving and not listening. In Frankenstein too, the horror you recorded is an argument that nobody answers.", "books": ids("sherl", "franken"), "quote": quote("sherl", "The kindness is the horror.")}],
+  "against": {"text": "Sherlock Holmes misses nothing, and The Hound of the Baskervilles still got an 8. Your one remark is about the moor, though. Perhaps the place is the witness there, and it is not telling.", "books": ids("holmes")},
+  "question": "Which bothers you more: a narrator who lies to you, or one who honestly never noticed?", "next": [], "changed": SAMPLE},
+ "speculative": {"summary": "You use other worlds to see who gets a fair hearing in them. A monster who argues well wins you over; an invention leaves you with little to say.",
+  "threads": [
+   {"title": "The monster has the better case", "text": "The creature in Frankenstein and the demons in 西游记 get the same defence from you: they reason, and the people in charge do not. What you copied out of Frankenstein is all the creature speaking.", "books": ids("franken", "xiyou"), "quote": quote("xiyou", "取经路上最讲道理的往往是妖怪。")},
+   {"title": "Good manners do not help", "text": "Alice is polite to everyone, and you kept the moment when she cannot explain herself. Rules that move while somebody is trying to follow them hold you better than any strange animal.", "books": ids("alice"), "quote": quote("alice", "I can't explain myself, I'm afraid, sir", "book")}],
+  "against": {"text": "The Time Machine ought to fit, with two peoples who never hear each other. You finished it and wrote nothing. Perhaps an idea is not enough when nobody inside the book gets to plead.", "books": ids("time")},
+  "question": "If the creature had been given a companion, would you still be on his side?",
+  "next": [{"book": ID["liaozhai"], "why": "Foxes and ghosts who often behave better than the scholars they call on."}, {"book": ID["worlds"], "why": "Wells again, but this time it is people who find that nobody will listen."}], "changed": SAMPLE},
+ "romance": {"summary": "You like a love story in which somebody has been wrong about somebody. Being corrected is the pleasure. Passion alone does not keep you.",
+  "threads": [
+   {"title": "The turn is a reading lesson", "text": "You believed Wickham along with Elizabeth, and the line you marked is the one where she finds out. You enjoy Pride and Prejudice most where it has caught you too.", "books": ids("pride"), "quote": quote("pride", "Till this moment, I never knew myself.", "book")},
+   {"title": "Plain speech is the price of entry", "text": "Elizabeth and Darcy say hard things to each other's faces. In Wuthering Heights nobody does, and you stopped at the second Catherine.", "books": ids("pride", "wuther"), "quote": quote("wuther", "Nobody in this house will say a plain sentence to anybody.")}],
+  "against": {"text": "红楼梦 runs on what nobody will say aloud, and you are still reading it. Perhaps a whole household keeping quiet is a different thing from two people doing it.", "books": ids("honglou")},
+  "question": "When did a book last change your mind about somebody as completely as Elizabeth changed hers?", "next": [], "changed": SAMPLE},
  "explore": {"opening": "You trust people who are not speaking to you. The books you rate highest are letters, private notes and testimony with a piece left out.",
   "patterns": [
    {"title": "You believe what was not meant for you", "text": "A Roman emperor's notebook and a Japanese teacher's last letter share almost nothing, and you praised both for the same reason: neither was written to please a reader. Walden, which addresses you on every page, is among your lowest marks.", "books": ids("medit", "kokoro", "walden"), "quote": quote("medit", "Notes to himself, never meant for me. That is why I trust them.")},
@@ -156,7 +231,8 @@ c.commit()
 # every quotation above has to pass the check a real page gets
 said = llm.evidence(c)[1]
 for k, body in PAGES.items():
-    r = llm.check(json.loads(json.dumps(body)), said, {ID["ginga"]})
+    r = llm.check(json.loads(json.dumps(body)), said, {ID[x[0]] for x in L if x[5] in (None, "want")})
+    if len(r.get("next", [])) < len(body.get("next", [])): sys.exit("the demo page %s recommends a book that has been read" % k)
     if any(t["quote"] is None for t in r.get("threads", []) + r.get("patterns", [])): sys.exit("a quotation in the demo page %s is not in the records" % k)
 backup.export(c); c.close()
 print("demo library: %d books in %s" % (len(L), OUT))

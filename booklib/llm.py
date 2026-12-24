@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
-from . import config, db, records
+from . import config, db, highlights, records
 
 ANTHROPIC_URL, LEGACY_MODEL = "https://api.anthropic.com/v1/messages", "claude-opus-5-6"
 PRICE = {"input_tokens": 4.0, "cache_creation_input_tokens": 5.0, "cache_read_input_tokens": 0.2, "output_tokens": 20.0}  # USD per million tokens
@@ -272,6 +272,9 @@ def evidence(c, cat=None, cap=CAP, only=None):
     names, home, en = cats(); notes = {}
     # reviews and posts are the reader's own words; Notion notes are mostly copied passages
     for n in c.execute("SELECT * FROM notes ORDER BY src='notion', src"): notes.setdefault(n["book_id"], []).append((n["src"], n["md"]))
+    for i in [r[0] for r in c.execute("SELECT DISTINCT book_id FROM highlights")]:
+        md = highlights.as_notes(highlights.of(c, i), "\n".join(m for _, m in notes.get(i, [])))
+        if md: notes.setdefault(i, []).append(("quotes", md))
     out, said, new = [], {}, []
     for b in c.execute("SELECT * FROM counted ORDER BY COALESCE(finished_on,'0'), id"):
         g = [en.get(x.strip(), x.strip()) for x in (b["genre"] or "").split(",") if x.strip()]
@@ -280,7 +283,7 @@ def evidence(c, cat=None, cap=CAP, only=None):
         if b["status"] in (None, "want") and not (b["rating"] or b["comment"] or notes.get(b["id"])):
             new.append((b["id"], head + (" (on the to-read list)" if b["status"] else ""))); continue
         L = [head + " | " + " | ".join(x for x in (b["lang"], b["status"], b["finished_on"], b["rating"] and "%g/10" % b["rating"], ", ".join(g)) if x)]
-        if b["comment"]: L.append("  comment: " + b["comment"])
+        if b["comment"]: L.append("  %s's notes: %s" % (config.C["reader"], excerpt(b["comment"], cap)))
         for src, md in notes.get(b["id"], []): L.append("  notes (%s):\n%s" % (src, excerpt(md, cap)))
         said[b["id"]] = "\n".join([b["comment"] or ""] + [m for _, m in notes.get(b["id"], [])])
         out.append("\n".join(L))
@@ -298,8 +301,9 @@ def spoken(c, cat=None):
 SYSTEM = """You read one person's library records and tell them what they have not noticed about how they read. The person is {reader}. You write to them, as "you".
 
 About the records
-- Each entry has an id in brackets, title, author, language read, status, finish date, a rating out of 10, genres, then a comment and notes when there are any.
-- Comments and notes mix voices: {reader}'s own thoughts, passages copied from the book, and in some Notion notes a pasted summary or an AI assistant's answer (tidy, explanatory, often with headings or bullet points). Use the third kind for background only: never as {reader}'s view, and never as a quotation. Notes marked review or post are almost all {reader}'s own. Notion notes are mostly copied passages, with {reader}'s remarks between them. Work out who is speaking before you use a line; when you cannot tell, do not call it {reader}'s. A passage someone stops to copy is evidence of what held their attention, but never present the author's sentence as {reader}'s opinion.
+- Each entry has an id in brackets, title, author, language read, status, finish date, a rating out of 10, genres, then {reader}'s notes, imported notes and quotes when there are any.
+- "{reader}'s notes" are {reader}'s own words, though a line copied from the book turns up in them now and then. Under "quotes", every line beginning with > is a passage from the book (a chapter name when in brackets), and only a line beginning "{reader} wrote:" is {reader}'s. A line "({reader} marked this passage: …)" is how {reader} marked the passage above it.
+- Imported notes mix voices: {reader}'s own thoughts, passages copied from the book, and in some a pasted summary or an AI assistant's answer (tidy, explanatory, often with headings or bullet points). Use the third kind for background only: never as {reader}'s view, and never as a quotation. Notes marked review or post are almost all {reader}'s own. Notion notes are mostly copied passages, with {reader}'s remarks between them. Work out who is speaking before you use a line; when you cannot tell, do not call it {reader}'s. A passage someone stops to copy is evidence of what held their attention, but never present the author's sentence as {reader}'s opinion.
 - You see one shelf or shortened notes, not everything. Never say how often {reader} uses a word or saves a scene ("twice", "three times", "the only one"): exports from reading apps repeat the same highlight.
 - Long notes are excerpts, marked as such. Do not conclude anything from what an excerpt lacks, or from how much of it is copied.
 - Genres were assigned mechanically. Do not read taste into them.

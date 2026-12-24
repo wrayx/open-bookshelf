@@ -1,4 +1,5 @@
-"""Reading records as text in `records/` of the library folder, for a private git repository. Never file paths, the Kindle address or anything from a book."""
+"""Reading records as text in `records/` of the library folder, for a private git repository. Never file paths or the Kindle address. The only words
+from a book are the quotes you kept."""
 import json
 from . import llm, db, records
 
@@ -27,6 +28,7 @@ def export(c, d=None):
     _write(d / "forgotten.jsonl", [dict(r) for r in c.execute("SELECT * FROM forgotten ORDER BY 1,2")])
     _write(d / "talks.jsonl", [dict(r) for r in c.execute("SELECT * FROM talks ORDER BY id")])
     _write(d / "readings.jsonl", [dict(r) for r in c.execute("SELECT * FROM readings ORDER BY key")])
+    _write(d / "highlights.jsonl", [dict(r) for r in c.execute("SELECT * FROM highlights ORDER BY book_id, COALESCE(pos,loc,1e9), id")])
     keep = set()
     for n in c.execute("SELECT * FROM notes").fetchall():
         p = d / "notes" / ("%d.%s.md" % (n["book_id"], n["src"]))
@@ -56,7 +58,7 @@ def restore(c, d=None):
         for r in rows("sends.jsonl"): put("sends", r)
         if (d / "forgotten.jsonl").exists():
             for r in rows("forgotten.jsonl"): put("forgotten", r)
-        for t in ("talks", "readings"):
+        for t in ("talks", "readings", "highlights"):
             if (d / (t + ".jsonl")).exists():
                 for r in rows(t + ".jsonl"): put(t, r)
         for p in (d / "notes").glob("*.*.md"):

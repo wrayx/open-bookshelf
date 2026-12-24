@@ -1,0 +1,41 @@
+{
+ "id": 21,
+ "title": "The Time Machine",
+ "author": "H. G. Wells",
+ "lang": "en",
+ "genre": "Sci-fi",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "finished",
+ "rating": 7.0,
+ "finished_on": "2025",
+ "finished_src": "user",
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": "f95491c55ac0d34d7b2daa92",
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 21,
+   "name": "time.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 238884,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 21,
+ "sends": [],
+ "notes_md": ""
+}

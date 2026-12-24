@@ -1,0 +1,34 @@
+[
+ {
+  "id": 13,
+  "book_id": 22,
+  "src": "kindle",
+  "text": "The mass of men lead lives of quiet desperation.",
+  "note": "And he can tell, from the next field.",
+  "color": "yellow",
+  "chapter": "Economy",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ },
+ {
+  "id": 14,
+  "book_id": 22,
+  "src": "kindle",
+  "text": "Simplify, simplify.",
+  "note": "Once would have been simpler.",
+  "color": "yellow",
+  "chapter": "Where I Lived, and What I Lived For",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 1.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ }
+]

@@ -1,0 +1,18 @@
+[
+ {
+  "id": 11,
+  "book_id": 5,
+  "src": "kindle",
+  "text": "The world is full of obvious things which nobody by any chance ever observes.",
+  "note": null,
+  "color": "yellow",
+  "chapter": "Chapter 3",
+  "page": null,
+  "loc": null,
+  "added": "2026-12-24T09:00:00",
+  "pos": 0.0,
+  "edited": null,
+  "gone": null,
+  "kind": ""
+ }
+]

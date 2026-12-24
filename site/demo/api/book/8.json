@@ -1,0 +1,41 @@
+{
+ "id": 8,
+ "title": "聊斋志异",
+ "author": "蒲松龄",
+ "lang": "zh",
+ "genre": "Short Stories, Fantasy",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "want",
+ "rating": null,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": null,
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": null,
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 8,
+   "name": "liaozhai.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 8218,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 8,
+ "sends": [],
+ "notes_md": ""
+}

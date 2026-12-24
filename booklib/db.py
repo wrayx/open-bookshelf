@@ -22,6 +22,12 @@ CREATE TABLE IF NOT EXISTS sends(
   id INTEGER PRIMARY KEY, book_id INTEGER, file_id INTEGER, at TEXT, address TEXT, via TEXT, fixes TEXT, result TEXT);
 CREATE TABLE IF NOT EXISTS history(
   id INTEGER PRIMARY KEY, book_id INTEGER, at TEXT, field TEXT, old TEXT, new TEXT, src TEXT);
+-- Quotes, with the note written on each (highlights.py). src: kindle and reader (exports, of the Kindle app and the companion), user (typed on the shelf).
+-- A row without text is a note on no passage. pos = its place when it has no location of its own; edited = the note was changed here, so an
+-- import leaves it alone; gone = removed here, kept so that an import does not bring it back.
+-- kind = liked, stuck or '' as set on the shelf; NULL = go by the colour (highlights.KINDS).
+CREATE TABLE IF NOT EXISTS highlights(
+  id INTEGER PRIMARY KEY, book_id INTEGER, src TEXT, text TEXT, note TEXT, color TEXT, chapter TEXT, page TEXT, loc INTEGER, added TEXT, pos REAL, edited TEXT, gone TEXT, kind TEXT);
 -- Files (and Notion records, source 'notion') of books that were removed: left alone, never made into a book again.
 CREATE TABLE IF NOT EXISTS forgotten(sha TEXT, source TEXT, PRIMARY KEY(sha, source));
 CREATE TABLE IF NOT EXISTS known(sha TEXT PRIMARY KEY, book_id INTEGER);  -- file hashes from a restored backup

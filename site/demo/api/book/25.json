@@ -1,0 +1,41 @@
+{
+ "id": 25,
+ "title": "Wuthering Heights",
+ "author": "Emily Brontë",
+ "lang": "en",
+ "genre": "Classics, Romance",
+ "genre_src": "user",
+ "kind": "book",
+ "status": "dropped",
+ "rating": 5.0,
+ "finished_on": null,
+ "finished_src": null,
+ "comment": "Nobody in this house will say a plain sentence to anybody. Stopped at the second Catherine.",
+ "read_on": null,
+ "country": null,
+ "notion_id": null,
+ "desk": null,
+ "created": "2026-12-24T09:00:00",
+ "updated": "2026-12-24T09:00:00",
+ "cover": null,
+ "cover_src": null,
+ "progress": null,
+ "removed": null,
+ "highlights": 0,
+ "files": [
+  {
+   "id": 25,
+   "name": "wuther.epub",
+   "source": "books",
+   "format": "epub",
+   "size": 9272,
+   "error": null,
+   "issues": [],
+   "annotated": false
+  }
+ ],
+ "reader": null,
+ "plain": 25,
+ "sends": [],
+ "notes_md": ""
+}
