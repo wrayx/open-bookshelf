@@ -36,6 +36,8 @@ The shelf itself needs no account and has no telemetry. Hosted model readings, K
 Needs macOS (it uses the built-in `sips` and keychain) and Python 3.9 or later, which comes with Apple's command line tools.
 
 ```bash
+git clone https://github.com/wrayx/open-bookshelf.git
+cd open-bookshelf
 ./bl demo
 ```
 
@@ -54,7 +56,45 @@ The shelf is at http://localhost:8792/. Run `init` again for another folder and 
 
 A calibre library is always read-only.
 
-`./service.sh` keeps the shelf running from login on. With `--lan`, phones on your home network can open it too. **There is no password**, so use that only on a network you trust, and do not put the shelf on the internet.
+`./service.sh` keeps the shelf running from login on, until you run `./service.sh uninstall`. With `--lan`, phones on your home network can open it too. **There is no password**, so use that only on a network you trust, and do not put the shelf on the internet.
+
+## Let your AI assistant set it up
+Any LLM assistant will do. One that can run commands on your Mac does the steps itself; one in a chat window tells you what to type. Copy this to it:
+
+```text
+Help me set up Open Bookshelf on my Mac: https://github.com/wrayx/open-bookshelf
+Read its README first. If you can't open links, ask me to paste it, and docs/import.md for step 5.
+
+If you can run commands on my Mac, do the steps yourself and say what each one is for.
+If you can't, give me one command at a time and wait until I tell you what it printed.
+
+1. Check that I have git and Python 3.9 or later. Ask me where to keep the code, then clone it.
+2. Ask me which folders my ebooks are in. Add each one with ./bl init, then run ./bl scan.
+3. Check that nothing uses port 8792 yet. If something does, leave it running and set another
+   "port" in ~/.booklib/config.json. Then run ./bl serve and have me open the page: it should
+   show as many books as the scan found.
+4. Run ./bl todo and tell me in plain words what needs attention. Change nothing yet.
+5. Ask me if I have reading records somewhere else: Goodreads, Notion, a spreadsheet. If I do,
+   write a small script that turns my export into the format in docs/import.md on my Mac. You
+   only need the column names and a few rows. Leave a field empty when my export doesn't say;
+   never guess a date or a rating. Show me some entries before I import them, because importing
+   again won't correct them. Then run ./bl todo again: a record without a file may be a book I
+   have under another title. Ask me before you merge two entries.
+6. Ask me if I want model readings, and explain what they send and what they may cost.
+   Leave them off unless I say yes.
+7. Ask me if the shelf should start by itself when I log in.
+
+Rules:
+- My ebooks are only to be read. Don't move, rename, change or delete any of them, and don't
+  use --manage or --lan unless I ask for it.
+- Never ask me for a password or an API key, and don't let me paste one here. When one is
+  needed, I run ./bl llm-setup or ./bl kindle-setup in a terminal of my own.
+- Keep my books, records and exports out of the code folder.
+- When something fails, show me the message and say what you think it means before you try
+  something else.
+```
+
+What you show an assistant goes to the company that runs it, unless it runs on your own computer. For the setup it needs folder names and what the commands print, which includes titles. In step 5 it also sees a few of your reading records; the script handles the rest on your Mac.
 
 ## Where things are kept
 Nothing personal goes into this folder. Your library lives in `~/.booklib`, or wherever `BOOKLIB_HOME` points:
