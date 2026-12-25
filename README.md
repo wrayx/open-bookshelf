@@ -70,9 +70,9 @@ If you can't, give me one command at a time and wait until I tell you what it pr
 
 1. Check that I have git and Python 3.9 or later. Ask me where to keep the code, then clone it.
 2. Ask me which folders my ebooks are in. Add each one with ./bl init, then run ./bl scan.
-3. Check that nothing uses port 8792 yet. If something does, leave it running and set another
-   "port" in ~/.booklib/config.json. Then run ./bl serve and have me open the page: it should
-   show as many books as the scan found.
+3. Run ./bl serve and have me open the page: it should show as many books as the scan found.
+   If it says the port is in use, leave the other program running and set another "port" in
+   ~/.booklib/config.json.
 4. Run ./bl todo and tell me in plain words what needs attention. Change nothing yet.
 5. Ask me if I have reading records somewhere else: Goodreads, Notion, a spreadsheet. If I do,
    write a small script that turns my export into the format in docs/import.md on my Mac. You

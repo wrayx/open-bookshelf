@@ -646,6 +646,17 @@ class Server(unittest.TestCase):
         from booklib.serve import Dual, Server
         self.assertGreaterEqual(min(Server.request_queue_size, Dual.request_queue_size), 64)
 
+    def test_a_port_in_use_is_refused(self):
+        from booklib.serve import Server
+        for first in (True, False):
+            with serve.bind(0, first) as s:
+                port = s.server_port
+                for second in (True, False):
+                    with self.subTest(first_lan=first, second_lan=second), self.assertRaisesRegex(SystemExit, "port %d is in use" % port): serve.bind(port, second)
+                with mock.patch.object(serve.llm, "watch") as watch, mock.patch.object(Server, "serve_forever"), self.assertRaises(SystemExit): serve.run(port)
+                watch.assert_not_called()       # two shelves on one library would pay for each reading twice
+            serve.bind(port, first).server_close()       # free again at once, for a restart
+
     def test_a_large_request_gets_its_refusal(self):
         J = {"Content_Type": "application/json"}; big = {"text": "x" * 3000000}
         for _ in range(5):

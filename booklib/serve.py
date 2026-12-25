@@ -1,5 +1,5 @@
 """The shelf: a small local web app over the library. Reads book files only to prepare a copy for Kindle."""
-import ipaddress, json, mimetypes, re, socket, threading
+import errno, ipaddress, json, mimetypes, re, socket, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -157,9 +157,28 @@ class Dual(Server):
         super().server_bind()
 
 
+def taken(port):
+    """Does a program answer on this port already? Binding does not tell: macOS lets a server on 127.0.0.1 start beside one
+    on every address (--lan), and localhost then goes to the newer one."""
+    for family, ip in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+        with socket.socket(family) as s:
+            s.settimeout(1)
+            if s.connect_ex((ip, port)) == 0: return True
+    return False
+
+
+def bind(port, lan=False):
+    busy = 'bl: port %d is in use already, maybe by a shelf: see http://localhost:%d/. To use another one, add --port NUMBER or set "port" in %s' % (port, port, config.FILE)
+    if taken(port): raise SystemExit(busy)
+    try: return Dual(("::", port), H) if lan else Server(("127.0.0.1", port), H)
+    except OSError as e:
+        if e.errno != errno.EADDRINUSE: raise
+        raise SystemExit(busy)
+
+
 def run(port, lan=False):
+    s = bind(port, lan)
     db.connect().close()
-    threading.Thread(target=llm.watch, daemon=True).start()
-    s = Dual(("::", port), H) if lan else Server(("127.0.0.1", port), H)
+    threading.Thread(target=llm.watch, daemon=True).start()     # after the port: a second shelf must not ask the model too
     print("http://localhost:%d/%s" % (port, "  (home network too)" if lan else ""), flush=True)
     s.serve_forever()
